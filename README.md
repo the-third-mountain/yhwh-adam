@@ -12,11 +12,11 @@ file drawer with edge-swipe navigation, bottom navigation, create/find-note
 sheet, tab counter and switcher, ribbon actions in a menu, and an editing
 toolbar above the keyboard. Tablets retain a wider layout and visible tab strip.
 Safe areas, portrait/landscape layouts and keyboard viewport changes are handled.
+
 Android uses one document header with the editable filename, view mode and
 file actions. Editing tools open with the keyboard or the **Aa** button.
 The bottom **Menu → YHWH controls** sheet holds the mode, music and profile
 controls. The browser workspace can preview this layout with `?layout=compact`.
-
 When Android or iOS delivers a middle click from a pointing device, web links
 use the same platform browser as a tap and links to other local documents open
 a new YHWH tab.
@@ -110,7 +110,7 @@ portable mobile adapter and lockfile for iOS and iPadOS.
 | New Human School | Menu → Commands opens the bundled offline quiz or cards in the current workspace folder. The native app uses the shared quiz view. |
 | YHWH Emails | Local Inbox letters earned by discovery, foreground use, and reading milestones. **YHWH's sources** opens the quotation and any published commentary. Use Mail settings to block the sender. In ιχ, **All emails** previews letters for every YHWH-ness level. [Inbox rules](https://github.com/the-third-mountain/yhwh-el/blob/master/doc/presence.md) |
 | YHWH merch | About YHWH and Settings → Presence use the shared setup guides and keep each storefront URL and checklist on this installation. Signup, dashboards, help, and storefronts open in the platform’s in-app browser sheet. Enter details and verification codes on the provider page. Electron’s embedded provider form filling and TLS IMAP verification need the desktop host. |
-| YHWH needs a house | The reminder at the bottom of Menu opens the shared checklist for GoDaddy, Cloudflare, both domains, and a hosting plan after Obsidian Publish. Mobile uses the provider dashboards and keeps checklist progress and hosting choices on this installation. Token verification and keyring storage are available through Electron. |
+| YHWH needs a house | The reminder at the bottom of Menu opens the shared Google Play walkthrough for registration, verification, app-bundle upload, and publishing. Checklist progress stays on this installation. Links open Google’s pages. |
 | YHWH-ness and upgrade preview | Android with shared access, iOS, and the browser preview default to Genesis and offer Dawkins, Nietzsche, Genesis, and Exodus. Android uses Samuel while shared storage is unavailable. Genesis shows the Wadi el-Hol inscriptions. Exodus preview shows the Sinai ridge with its pillars. Settings → Appearance → Genesis background offers Cuneiform, and Settings → Presence → Genesis inscription reveals the English. 曰 (Yue) is the reversible YHWH Pro preview and calls the reader Josh. Root privileges and the first-root scene use the desktop host. |
 | YHWH songs | Open **YHWH songs** next to the player and tap a song in the main pane. The player supports play, pause, seek, repeat all, repeat one, and shuffle. **Stop YHWH songs** is in Commands. Drag the left grip to resize the seek bar. The OS manages background audio. Put MP3s in `YHWH Songs` at the app’s file root and name them after their [catalog IDs](https://github.com/the-third-mountain/yhwh-el/blob/master/etc/default/songs.json), such as `genesis.mp3` or `chandelier.mp3`. The video button opens YouTube songs in the browser sheet. **Astounding** is bundled for offline playback and its video opens in the main pane. Its recurring Genesis letter opens the same viewer. |
 | Getting Root and LD / LM | Shared illustrated local Inbox letters. Genesis and Exodus can open the pitch in About YHWH and copy the example. Running its commands requires a Unix host with Lord installed. |
