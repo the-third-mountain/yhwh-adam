@@ -60,8 +60,8 @@ async function main() {
     await phone.locator('#mobile-nav').getByRole('button', { name: 'Open menu' }).tap();
     await phone.getByRole('button', { name: 'YHWH controls', exact: true }).tap();
     const presence = phone.getByRole('dialog', { name: 'YHWH controls' });
-    await presence.getByRole('button', { name: 'Adjust YHWH-ness' }).tap();
-    await presence.getByRole('slider', { name: 'YHWH-ness' }).waitFor();
+    await presence.getByRole('button', { name: 'Adjust YHWH level' }).tap();
+    await presence.getByRole('slider', { name: 'YHWH level' }).waitFor();
     await presence.getByRole('button', { name: 'Close YHWH controls' }).tap();
     await phone.setViewportSize({ width: 800, height: 360 });
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
@@ -235,6 +235,17 @@ async function main() {
       await page.locator('#mobile-nav [data-command="toggle-files"]').tap();
       if (device.width < 800) assert.equal(await dot.isVisible(), false);
       assert.equal(await page.locator('#location').isVisible(), false);
+      const source = page.getByRole('combobox', { name: 'Files source', exact: true });
+      const filter = page.getByRole('textbox', { name: 'Filter paths', exact: true });
+      await source.selectOption('find');
+      await filter.fill('^\\./notes\\.md$');
+      assert.equal(await page.getByRole('listbox', { name: 'Find results' }).count(), 0);
+      await filter.press('Enter');
+      const matches = page.getByRole('listbox', { name: 'Find results' }).getByRole('option');
+      await matches.filter({ hasText: 'notes.md' }).waitFor();
+      assert.equal(await matches.count(), 1);
+      await source.selectOption('ls');
+      assert.equal(await filter.inputValue(), '');
       await page.getByRole('button', { name: 'Select files', exact: true }).tap();
       await page.locator('#file-list [data-path="/Nameless"] .file-name').tap();
       assert.equal(await page.locator('#file-count').isVisible(), false);

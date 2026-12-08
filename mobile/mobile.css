@@ -36,8 +36,7 @@ body.is-mobile {
 .is-mobile .titlebar #var-button { flex-shrink: 0; white-space: nowrap; }
 .is-mobile .developer-mode { min-width: 44px; min-height: 44px; }
 .is-mobile #energy-button { min-width: 44px; }
-.is-mobile #energy { height: 28px; }
-.is-mobile #energy-popover { inset: min(var(--level-top, 54px), calc(100dvh - 96px)) var(--level-right, 8px) auto auto; }
+.is-mobile #energy-popover { inset: min(var(--level-top, 54px), calc(100dvh - 96px)) var(--level-inset) auto auto; }
 .is-mobile .edition-glyph { min-width: 44px; }
 @media (max-width: 700px) {
   .is-mobile .titlebar { flex-wrap: wrap; height: auto; min-height: 52px; row-gap: 0; }

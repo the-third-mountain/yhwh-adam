@@ -39,7 +39,8 @@ export async function searchDevice(storage, request, cwd, resolve, signal) {
   };
   function add(entry, details) {
     if (state.matches.length >= resultLimit) { state.truncated = true; return; }
-    state.matches.push({ path: entry.path, directory: entry.directory, ...details });
+    state.matches.push({ path: entry.path, directory: entry.directory, ...details,
+      ...(options.findView && { relative: pathFromCwd(entry.path), size: entry.size, modified: entry.modified }) });
   }
   const pathFromCwd = filename => {
     const a = options.cwd.split('/').filter(Boolean);
@@ -53,7 +54,11 @@ export async function searchDevice(storage, request, cwd, resolve, signal) {
       for (const entry of batch) add(entry);
       return;
     }
-    for (const index of await match({ paths: batch.map(entry => pathFromCwd(entry.path)) })) add(batch[index]);
+    const paths = batch.map(entry => {
+      const relative = pathFromCwd(entry.path);
+      return options.findView && relative !== '.' ? `./${relative}` : relative;
+    });
+    for (const index of await match({ paths })) add(batch[index]);
   }
   try {
     if (worker) await match({ pattern: options.pattern, ignoreCase: options.ignoreCase });
