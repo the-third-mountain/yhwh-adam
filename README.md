@@ -7,21 +7,30 @@ The build also reads the desktop HTML, styles, themes, fonts and character copy.
 `lib/verse-library.cjs`, `lib/verse-reference.cjs` and `lib/file-type.cjs` are
 platform-independent models used by desktop and mobile.
 
-The touch layout follows [Obsidian mobile](https://obsidian.md/help/mobile): a
-file drawer with edge-swipe navigation, bottom navigation, create/find-note
-sheet, tab counter and switcher, ribbon actions in a menu, and an editing
-toolbar above the keyboard. Tablets retain a wider layout and visible tab strip.
-Safe areas, portrait/landscape layouts and keyboard viewport changes are handled.
+The touch layout gives the document most of the screen, with files and tabs a
+tap away. The file drawer has edge-swipe navigation. The toolbar sits above
+the software keyboard while writing. On tablets the wider layout keeps the
+tab strip visible where space permits.
+
+The Android dock puts **ls**, **Find**, **New**, **sh**, tabs, and **YHWH** within
+thumb reach. **Find** searches names and paths below the current folder. Use
+**Search storage** to widen the search to the current storage location. Recent
+files appear before you type. In **ls**, tap a folder name to enter it or tap
+its separate chevron to expand the tree. The path is also a set of breadcrumbs
+for jumping up through folders.
 
 Android and iPhone use one document header with the editable filename, view
-mode and file actions. Editing tools open with the keyboard or the **Aa** button.
-The bottom **Menu → YHWH controls** sheet holds the mode, music and profile
-controls. The browser workspace can preview this layout with `?layout=compact`.
+mode and file actions. Editing tools sit above the keyboard or open from the
+document header. Android also offers file suggestions while typing `[[` in
+Markdown and a file finder for inserting links. Find mode, music, and profile
+controls through **YHWH controls** in the menu. Open the browser workspace with
+`?layout=compact` to preview the Android layout. The Android **YHWH** menu also
+links to The Dynamic Linker and We the Nameless in the system browser.
 When Android or iOS delivers a middle click from a pointing device, web links
 use the same platform browser as a tap and links to other local documents open
 a new YHWH tab.
 
-Tap **Shell** to open the [Initial](https://github.com/the-third-mountain/yhwh-el/blob/master/doc/initial.md), or use **Menu → /lib → logos** for app-workspace aliases and scripts. The programmable shell supports typed commands, on-screen gestures, Unicode Letters, reusable Logos, a draggable 5×5 script grid,
+Tap **sh** on Android or **Shell** on iOS to open the [Initial](https://github.com/the-third-mountain/yhwh-el/blob/master/doc/initial.md), or use **/lib → logos** for app-workspace aliases and scripts. The programmable shell supports typed commands, on-screen gestures, Unicode Letters, reusable Logos, a draggable 5×5 script grid,
 versioned rc/script files and live or fixed graphical file tabs. Desktop and
 Three share the shell and can switch to it from the terminal header.
 Files also shares the desktop keyboard behavior, including Left to fold an
@@ -137,7 +146,7 @@ portable mobile adapter and lockfile for iOS and iPadOS.
 | Terminal and Initial settings | Terminal explains that account login shells, `chsh`, and host startup files need a Unix host. It links to the Initial and Places for the app workspace. Initial includes a shortcut preference and shared Unix basics with commands to try in the app. |
 | Installation prefix and diagnostics | Settings → Advanced shows the Unix host requirement. Android and iOS install via their native packages. Host `PREFIX`, `make install`, and the graphical launcher log require a Unix host outside the mobile sandbox. |
 | Shared folders | Android uses the system grant for primary shared storage. iOS uses the Files picker for locally available folders from storage providers. Synchronization follows the chosen provider. |
-| Initial · in-app shell | Tap **Shell** to use the shared Atomics, Builtins, Letters and Logos. Drag tiles into the 5×5 script grid and use Run for file writes or app actions. **Open folder as /** opens a folder view. The Initial’s `chroot` sets the current tab’s folder root. |
+| Initial · in-app shell | Tap **sh** on Android or **Shell** on iOS to use the shared Atomics, Builtins, Letters and Logos. Drag tiles into the 5×5 script grid and use Run for file writes or app actions. **Open folder as /** opens a folder view. The Initial’s `chroot` sets the current tab’s folder root. |
 | Shell directories and prefix | Shared `~`, `@`, and `/` shortcuts. `@` is the tab’s working bookmark. `~` opens shared storage on Android when granted, or local documents on iOS and in the Android fallback. The Initial supports `cwat`, `cd @`, and editing files under `--prefix`, including `/.yhwh/etc/profile`. The Initial’s config, Words, and folder-menu actions stay in app files. Host startup files, hooks, and native PATH require a Unix host. |
 | Places and names | **New file** creates and opens `Nameless` in the working directory and numbers subsequent copies. **Add name** and **Places** are in the menu. A civilized place has `bin`, `lib`, and `etc`. **Places** enables its `bin` for Initial script lookup on the device. The registry is `/.yhwh/etc/prefixes`. Bash imports and executable permissions require a Unix host. |
 | Unix processes / PTYs | Mobile shell shortcuts open the Initial. Native PATH discovery, Bash startup, and interactive Codex require a Unix host process. |
@@ -184,12 +193,16 @@ Draft recovery depends on available WebView storage and is not a backup system.
 
 ## Validation
 
-`make mobile-check` covers path confinement, conflict handling, persistence,
+`make check` covers path confinement, conflict handling, persistence,
 binary safety, serialized mutations, shared build inputs, native configuration,
 and real Chromium touch workflows for phone and tablet sizes. Set
 `YHWH_CHROMIUM=/path/to/chrome` when needed; otherwise it uses Playwright's
 Chromium or a system Chrome installation. Screenshots go to
 `var/tmp/yhwh/mobile/screenshots`.
+
+To run the Android layout checks on their own, run `make web`, then run
+`node --preserve-symlinks --preserve-symlinks-main src/yhwh-mobile/test/ui.cjs --android-ux`
+from `build/workspace`.
 
 Browser tests do not substitute for native device tests. Before release compile
 both projects and check system import/share, iOS Files integration, Android Back,
