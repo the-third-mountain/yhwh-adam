@@ -19,8 +19,17 @@ const dependencies = path.join(adam, 'node_modules');
 if (!fs.existsSync(path.join(el, 'src/lib/paths.cjs')) || !fs.existsSync(dependencies)) {
   throw new Error('Run make deps to prepare the El source and npm dependencies.');
 }
-if (project !== adam && !fs.existsSync(path.join(project, 'node_modules'))) {
-  fs.symlinkSync(dependencies, path.join(project, 'node_modules'), 'dir');
+if (project !== adam) {
+  for (const [name, type] of [['node_modules', 'dir'], ['package.json', 'file']]) {
+    const destination = path.join(project, name);
+    const source = path.join(adam, name);
+    const existing = fs.lstatSync(destination, { throwIfNoEntry: false });
+    if (existing && (!existing.isSymbolicLink() || fs.readlinkSync(destination) !== source)) {
+      if (!existing.isSymbolicLink()) throw new Error(`Cannot replace ${destination} with a shared Adam dependency.`);
+      fs.unlinkSync(destination);
+    }
+    if (!fs.existsSync(destination)) fs.symlinkSync(source, destination, type);
+  }
 }
 
 function link(source, target, type) {
@@ -36,6 +45,7 @@ for (const directory of ['etc', 'mnt', 'share', 'include']) {
 }
 link(path.join(el, 'src/lib'), 'src/lib', 'dir');
 link(path.join(el, 'src/yhwh-default'), 'src/yhwh-default', 'dir');
+link(path.join(el, 'src/test'), 'src/test', 'dir');
 link(path.join(adam, 'mobile'), 'src/yhwh-mobile/src', 'dir');
 for (const file of ['core.test.cjs', 'ui.cjs']) {
   link(path.join(adam, 'test', file), 'src/yhwh-mobile/test/' + file, 'file');
