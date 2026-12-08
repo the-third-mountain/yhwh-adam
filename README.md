@@ -57,6 +57,7 @@ make web          # bundle the shared workspace UI
 make check        # run mobile adapter and browser workflows
 make sync         # build the web UI and sync the Android project
 make android-apk  # build the Android debug APK
+make apk-publish  # build and publish the Android APK via Cloudflare
 make android-run  # install and open on an authorized adb device
 make install      # install the APK and host command
 ```
@@ -79,6 +80,13 @@ existing app. The original app keeps its workspace. Set
 `YHWH_ANDROID_SIDE_BY_SIDE=1` to build YHWH Dev directly and
 `ANDROID_SERIAL=SERIAL` to choose a device. The host command
 `yhwh-adam --device` installs the previously built APK.
+
+Run `make apk-publish` or `make publish-apk` with the Cloudflare publishing
+credentials configured. The target builds the regular YHWH package for the
+dogfood download page. Use the same signing key for future in-place updates.
+The target uses the parent Root Enterprise checkout when available and clones
+it into `src/root-enterprise` in a standalone checkout. Set
+`APK_PUBLISHER_SOURCE` to use a different local checkout.
 
 [YHWH Eve](https://github.com/the-third-mountain/yhwh-eve) uses the same
 portable mobile adapter and lockfile for iOS and iPadOS.

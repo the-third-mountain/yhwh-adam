@@ -32,7 +32,7 @@
     "@xterm/addon-image": "0.10.0-beta.335",
     "@xterm/xterm": "6.1.0-beta.340",
     "codemirror": "^6.0.2",
-    "dompurify": "^3.3.0",
+    "dompurify": "3.5.0",
     "lucide": "^0.468.0",
     "marked": "^17.0.1",
     "pcre2-wasm": "10.49.3",

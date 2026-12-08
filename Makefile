@@ -7,13 +7,15 @@ ADB ?= adb
 EL_SOURCE ?= $(CURDIR)/src/yhwh-el
 EL_REPO ?= https://github.com/the-third-mountain/yhwh-el.git
 EL_REF ?= master
+APK_PUBLISHER_REPO ?= https://github.com/thedynamiclinker/the-root-enterprise.git
+APK_PUBLISHER_SOURCE ?= $(if $(wildcard ../../../bin/publish-yhwh-apk),$(abspath ../../..),$(CURDIR)/src/root-enterprise)
 export YHWH_EL_SOURCE := $(abspath $(EL_SOURCE))
 
 APK_DIR := var/tmp/yhwh/mobile
-APK := $(APK_DIR)/yhwh$(if $(filter 1,$(YHWH_ANDROID_SIDE_BY_SIDE)),-dev)-debug.apk
+APK = $(APK_DIR)/yhwh$(if $(filter 1,$(YHWH_ANDROID_SIDE_BY_SIDE)),-dev)-debug.apk
 NODE_LINK_FLAGS := --preserve-symlinks --preserve-symlinks-main
 
-.PHONY: all deps web sync check build android-apk android-run install uninstall
+.PHONY: all deps web sync check build android-apk apk-publish publish-apk android-run install uninstall
 all: build
 
 deps: node_modules/.yhwh-ready
@@ -49,6 +51,16 @@ android-apk: sync
 	fi
 	mkdir -p "$(APK_DIR)"
 	cp android/app/build/outputs/apk/debug/app-debug.apk "$(APK)"
+
+apk-publish: override export YHWH_ANDROID_SIDE_BY_SIDE = 0
+apk-publish: android-apk
+	@if test ! -e "$(APK_PUBLISHER_SOURCE)" && test "$(APK_PUBLISHER_SOURCE)" = "$(CURDIR)/src/root-enterprise"; then \
+		mkdir -p src && git clone --depth 1 --branch master -- "$(APK_PUBLISHER_REPO)" "$(APK_PUBLISHER_SOURCE)"; \
+	fi
+	@test -x "$(APK_PUBLISHER_SOURCE)/bin/publish-yhwh-apk" || { echo 'Set APK_PUBLISHER_SOURCE to a Root Enterprise checkout with bin/publish-yhwh-apk.' >&2; exit 1; }
+	"$(APK_PUBLISHER_SOURCE)/bin/publish-yhwh-apk" adam "$(APK)"
+
+publish-apk: apk-publish
 
 android-run:
 	+@tools/android-run "$(ADB)" $(MAKE) android-apk
