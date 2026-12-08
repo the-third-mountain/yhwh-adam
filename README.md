@@ -13,15 +13,15 @@ sheet, tab counter and switcher, ribbon actions in a menu, and an editing
 toolbar above the keyboard. Tablets retain a wider layout and visible tab strip.
 Safe areas, portrait/landscape layouts and keyboard viewport changes are handled.
 
-Android uses one document header with the editable filename, view mode and
-file actions. Editing tools open with the keyboard or the **Aa** button.
+Android and iPhone use one document header with the editable filename, view
+mode and file actions. Editing tools open with the keyboard or the **Aa** button.
 The bottom **Menu → YHWH controls** sheet holds the mode, music and profile
 controls. The browser workspace can preview this layout with `?layout=compact`.
 When Android or iOS delivers a middle click from a pointing device, web links
 use the same platform browser as a tap and links to other local documents open
 a new YHWH tab.
 
-Tap **logos** for app-workspace aliases and scripts. Choose **Open Initial** to open the [Initial](https://github.com/the-third-mountain/yhwh-el/blob/master/doc/initial.md). The programmable shell supports typed commands, on-screen gestures, Unicode Letters, reusable Logos, a draggable 5×5 script grid,
+Tap **Shell** to open the [Initial](https://github.com/the-third-mountain/yhwh-el/blob/master/doc/initial.md), or use **Menu → /lib → logos** for app-workspace aliases and scripts. The programmable shell supports typed commands, on-screen gestures, Unicode Letters, reusable Logos, a draggable 5×5 script grid,
 versioned rc/script files and live or fixed graphical file tabs. Desktop and
 Three share the shell and can switch to it from the terminal header.
 Files also shares the desktop keyboard behavior, including Left to fold an
@@ -50,8 +50,9 @@ those changes when the new build is installed.
 
 Desktop Eternal opens interactive Codex or Claude Code in a terminal pane.
 Android and iOS use the shared chat view for offline workspace help and keep
-local conversation history. Tap **Commands** for `/name` and `/place`, or
-**Shortcuts** to review and configure hardware keys. With a hardware keyboard,
+local conversation history. Use **Menu → /lib → Commands** for `/name` and
+`/place`, or **Menu → /lib → Hotkeys** to configure hardware keys. **/etc**
+opens settings, and **/var** opens the same menu as on desktop. With a hardware keyboard,
 `Ctrl+/` opens Commands and `Ctrl+?` opens Shortcuts when the host delivers
 the chord. **Desktop Eternal guide** shows how to start an agent on your computer.
 
@@ -103,6 +104,7 @@ portable mobile adapter and lockfile for iOS and iPadOS.
 | Tabs | Drag a grip in the Tabs sheet to the highlighted gap above or below another tab. The list scrolls near its top and bottom edges. Tap the grip for Move up and Move down. Ctrl+1–9 and Alt+1–9 follow the new order when the hardware keyboard delivers those chords. The sheet lists YHWH workspace tabs. Other apps open through the system. Close the selected tab from the tab sheet or with a keyboard shortcut to select its right neighbor. The rightmost tab falls back to its left neighbor. Closing a background tab keeps the selection, and closing the last tab opens Welcome. |
 | Editor, syntax, Markdown, formatting, themes | Shared Everforest editor with Live Preview, Source and Reading. The toolbar has Auto highlighting, language overrides, and Why? for explanations. Automatic detection uses filenames and file contents. Tap a link label to edit or choose Open link at cursor to follow it. Extensionless vocabulary notes open in Reading, where a tap follows the link. A folder opened as `/` supplies the root for wiki links. |
 | Commands, tabs, settings, inbox, character copy | Shared UI; native settings and copy overrides persist privately |
+| Workspace history | **Menu → Workspace history** offers undo and redo for workspace changes. The editor toolbar has separate undo and redo for typing. **Back** dismisses a file preview before going back through directory history. |
 | Profile pictures | Settings → Profiles customizes the User and Root pictures on this device. Mobile uses the User picture. |
 | NSH guide | Menu → Help and shortcuts → NSH guide opens the bundled offline guide. Tap a word to follow its definition. Desktop Eternal guide opens its agent chapter. |
 | Dictionary scopes | Menu → Help and shortcuts → Dictionary scopes explains the shared vocabulary. Extensionless notes show one definition per line and label lines ending in `@ [scope]` in Reading. Source keeps the original text editable. |
@@ -135,7 +137,7 @@ portable mobile adapter and lockfile for iOS and iPadOS.
 | Terminal and Initial settings | Terminal explains that account login shells, `chsh`, and host startup files need a Unix host. It links to the Initial and Places for the app workspace. Initial includes a shortcut preference and shared Unix basics with commands to try in the app. |
 | Installation prefix and diagnostics | Settings → Advanced shows the Unix host requirement. Android and iOS install via their native packages. Host `PREFIX`, `make install`, and the graphical launcher log require a Unix host outside the mobile sandbox. |
 | Shared folders | Android uses the system grant for primary shared storage. iOS uses the Files picker for locally available folders from storage providers. Synchronization follows the chosen provider. |
-| Initial · in-app shell | Tap **logos**, then **Open Initial** to use the shared Atomics, Builtins, Letters and Logos. Drag tiles into the 5×5 script grid and use Run for file writes or app actions. **Open folder as /** opens a folder view. The Initial’s `chroot` sets the current tab’s folder root. |
+| Initial · in-app shell | Tap **Shell** to use the shared Atomics, Builtins, Letters and Logos. Drag tiles into the 5×5 script grid and use Run for file writes or app actions. **Open folder as /** opens a folder view. The Initial’s `chroot` sets the current tab’s folder root. |
 | Shell directories and prefix | Shared `~`, `@`, and `/` shortcuts. `@` is the tab’s working bookmark. `~` opens shared storage on Android when granted, or local documents on iOS and in the Android fallback. The Initial supports `cwat`, `cd @`, and editing files under `--prefix`, including `/.yhwh/etc/profile`. The Initial’s config, Words, and folder-menu actions stay in app files. Host startup files, hooks, and native PATH require a Unix host. |
 | Places and names | **New file** creates and opens `Nameless` in the working directory and numbers subsequent copies. **Add name** and **Places** are in the menu. A civilized place has `bin`, `lib`, and `etc`. **Places** enables its `bin` for Initial script lookup on the device. The registry is `/.yhwh/etc/prefixes`. Bash imports and executable permissions require a Unix host. |
 | Unix processes / PTYs | Mobile shell shortcuts open the Initial. Native PATH discovery, Bash startup, and interactive Codex require a Unix host process. |

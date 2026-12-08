@@ -74,7 +74,9 @@ if (Capacitor.isNativePlatform()) {
   };
 }
 document.body.classList.add('is-mobile');
-const compact = platform === 'android' || (platform === 'web' && new URLSearchParams(location.search).get('layout') === 'compact');
+const phone = Math.min(screen.width, screen.height) < 600;
+const compact = platform === 'android' || (platform === 'ios' && phone)
+  || (platform === 'web' && new URLSearchParams(location.search).get('layout') === 'compact');
 window.addEventListener('yhwh:ready', () => {
   const app = window.YHWH;
   const refreshFiles = installMobile(app, storage, { compact });
