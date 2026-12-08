@@ -22,6 +22,132 @@ async function serveAsset(route) {
     return route.fulfill({ contentType: types[path.extname(filename)] || 'application/octet-stream', body });
   } catch { return route.fulfill({ status: 404 }); }
 }
+
+async function createAndroidEntry(page, kind, name) {
+  const nav = page.getByRole('navigation', { name: 'Mobile navigation' });
+  await nav.getByRole('button', { name: 'Create', exact: true }).tap();
+  await page.getByRole('button', { name: `${kind}…`, exact: true }).tap();
+  const dialog = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: kind, exact: true }) });
+  await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
+  await dialog.getByRole('button', { name: 'Create', exact: true }).tap();
+  await dialog.waitFor({ state: 'hidden' });
+}
+
+async function checkAndroidFiles(page) {
+  const nav = page.getByRole('navigation', { name: 'Mobile navigation' });
+  const manager = page.getByRole('region', { name: 'File manager' });
+  const closeFiles = manager.getByRole('button', { name: 'Close files', exact: true });
+  const fileList = manager.getByRole('listbox', { name: 'Directory contents' });
+  const entry = name => fileList.getByRole('option').getByText(name, { exact: true });
+  await createAndroidEntry(page, 'New folder', 'Field Notes');
+  await page.waitForFunction(() => window.YHWH.active().cwd === '/Field Notes');
+  await page.evaluate(async () => {
+    await window.yhwh.call('file:create', '/Field Notes/Archive', true);
+    await window.yhwh.call('file:save', '/Field Notes/Café Trail.md', '# Trail notes\n\nStart at the old gate.\n', null);
+    await window.yhwh.call('file:save', '/Field Notes/Archive/Trail map.md', '# Trail map\n', null);
+    await window.yhwh.call('file:save', '/Pantry.md', '# Pantry\n', null);
+    await window.YHWH.refresh();
+  });
+
+  await closeFiles.tap();
+  await manager.waitFor({ state: 'hidden' });
+  await nav.getByRole('button', { name: 'Files', exact: true }).tap();
+  await manager.getByRole('navigation', { name: 'Folder path', exact: true }).getByRole('button', { name: 'Field Notes', exact: true }).waitFor();
+  await manager.getByRole('button', { name: 'Parent directory', exact: true }).tap();
+  await page.waitForFunction(() => window.YHWH.active().cwd === '/');
+  await entry('Field Notes').tap();
+  await page.waitForFunction(() => window.YHWH.active().cwd === '/Field Notes');
+
+  const view = manager.getByRole('combobox', { name: 'Files view', exact: true });
+  await view.selectOption('icons');
+  assert.equal(await fileList.getAttribute('data-view'), 'icons');
+  await view.selectOption('list');
+  await manager.getByRole('button', { name: 'Actions for Café Trail.md', exact: true }).tap();
+  const fileActions = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Café Trail.md', exact: true }) });
+  await fileActions.getByRole('button', { name: 'Rename…', exact: true }).tap();
+  const rename = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Rename', exact: true }) });
+  await rename.getByRole('textbox', { name: 'Name', exact: true }).fill('Café Trail revised.md');
+  await rename.getByRole('button', { name: 'Save', exact: true }).tap();
+  await entry('Café Trail revised.md').waitFor();
+
+  await manager.getByRole('button', { name: 'Actions for Café Trail revised.md', exact: true }).tap();
+  await page.getByRole('button', { name: 'Move to folder…', exact: true }).tap();
+  const folder = page.locator('#mobile-dialog[open]');
+  await folder.getByRole('heading', { name: 'Choose folder', exact: true }).waitFor();
+  await folder.getByRole('button', { name: 'Archive', exact: true }).tap();
+  await folder.getByText('/Field Notes/Archive', { exact: true }).waitFor();
+  await folder.getByRole('button', { name: 'Use this folder', exact: true }).tap();
+  await entry('Café Trail revised.md').waitFor({ state: 'hidden' });
+
+  const expand = manager.getByRole('button', { name: 'Toggle contents of Archive', exact: true });
+  await expand.tap();
+  await entry('Café Trail revised.md').waitFor();
+  assert.equal(await page.evaluate(() => window.YHWH.active().cwd), '/Field Notes');
+  await expand.tap();
+
+  await page.setViewportSize({ width: 800, height: 360 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  const close = await closeFiles.boundingBox();
+  assert.ok(close && close.height >= 44 && close.width >= 44, 'Files close is reachable in landscape');
+  await page.setViewportSize({ width: 360, height: 800 });
+  await closeFiles.tap();
+  await manager.waitFor({ state: 'hidden' });
+
+  const finder = () => nav.getByRole('button', { name: 'Find file', exact: true }).tap();
+  await finder();
+  const find = page.getByRole('dialog', { name: 'Find a file', exact: true });
+  const query = find.getByRole('searchbox', { name: 'Find a file', exact: true });
+  const results = find.getByRole('list', { name: 'File results', exact: true });
+  await query.fill('cafe trl');
+  await results.getByRole('button', { name: /Café Trail revised\.md/ }).tap();
+  const editedPath = '/Field Notes/Archive/Café Trail revised.md';
+  await page.waitForFunction(path => window.YHWH.active().file?.path === path, editedPath);
+
+  const editor = page.getByRole('textbox', { name: 'Document editor', exact: true });
+  await editor.tap();
+  await editor.press('Control+End');
+  await page.keyboard.insertText('\nBring a lantern.');
+  await page.waitForFunction(async path => (await window.yhwh.call('file:read', path)).content.includes('Bring a lantern.'), editedPath);
+
+  const toolbar = page.locator('#mobile-editor-toolbar');
+  if (!await toolbar.isVisible()) await page.getByRole('button', { name: 'Editing tools', exact: true }).tap();
+  await toolbar.getByRole('button', { name: 'Find a file to link', exact: true }).tap();
+  const linker = page.getByRole('dialog', { name: 'Link to a file', exact: true });
+  await linker.getByRole('searchbox', { name: 'Link to a file', exact: true }).fill('trl map');
+  await linker.getByRole('button', { name: 'Trail map.md', exact: true }).tap();
+  await page.waitForFunction(async path => /\[\[[^\]]*Trail map[^\]]*\]\]/.test((await window.yhwh.call('file:read', path)).content), editedPath);
+  await editor.press('Control+End');
+  await page.keyboard.insertText('\n[[Tra');
+  const wikiLinks = page.getByRole('group', { name: 'Wiki link suggestions', exact: true });
+  await wikiLinks.getByRole('button', { name: 'Trail map.md', exact: true }).tap();
+  await page.waitForFunction(async path => (await window.yhwh.call('file:read', path)).content.includes('[[Trail map.md]]'), editedPath);
+
+  // Model the shorter visual viewport a software keyboard leaves behind.
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', { value: innerHeight - 300, configurable: true });
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  try {
+    await nav.waitFor({ state: 'hidden' });
+    await toolbar.getByRole('button', { name: 'Save file', exact: true }).waitFor();
+    const toolBounds = await toolbar.boundingBox();
+    assert.ok(toolBounds.y + toolBounds.height <= 501, 'Editing toolbar fits above simulated keyboard');
+  } finally {
+    await page.evaluate(() => {
+      delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+  }
+
+  await finder();
+  await results.getByRole('button', { name: 'Café Trail revised.md', exact: true }).waitFor();
+  await query.fill('pantry');
+  await find.getByRole('button', { name: 'Search storage', exact: true }).tap();
+  await results.getByRole('button', { name: /Pantry\.md/ }).tap();
+  await page.waitForFunction(() => window.YHWH.active().file?.path === '/Pantry.md');
+  await page.evaluate(() => window.YHWH.navigate('/'));
+}
+
 async function main() {
   await fs.mkdir(artifacts, { recursive: true });
   const metadata = JSON.parse(await fs.readFile(output('mobile/metafile.json'), 'utf8'));
@@ -42,9 +168,14 @@ async function main() {
     browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     const compact = await browser.newContext({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
     await compact.route(`${url}/**`, serveAsset);
+    await compact.addInitScript(() => { window.openedSites = []; window.open = url => window.openedSites.push(url); });
     const phone = await compact.newPage();
+    phone.setDefaultTimeout(8000);
+    const compactErrors = [];
+    phone.on('pageerror', error => compactErrors.push(error.message));
     await phone.goto(`${url}/?layout=compact`);
     await phone.waitForFunction(() => window.YHWH?.commands.has('mobile-presence'));
+    assert.equal(await phone.locator('body.android-mobile').count(), 1);
     await phone.locator('#mobile-nav').getByRole('button', { name: 'Open workspace shell' }).tap();
     const initial = phone.locator('.initial-shell-dialog[open]');
     await initial.getByRole('searchbox', { name: 'Find or type a command' }).waitFor();
@@ -53,9 +184,20 @@ async function main() {
     for (const name of ['/lib', '/etc', '/var', 'Files actions', 'Workspace history']) {
       assert.equal(await top.getByRole('button', { name, exact: true }).isVisible(), true);
     }
+    for (const host of ['thedynamiclinker.com', 'wethenameless.com']) {
+      await top.getByRole('button', { name: host, exact: true }).tap();
+      await phone.waitForFunction(host => window.openedSites.some(url => new URL(url).hostname === host), host);
+      if (!await top.isVisible()) await mobileMenu(phone);
+    }
     await top.getByRole('button', { name: '/etc', exact: true }).tap();
-    await phone.locator('#dialog[open]').getByRole('heading', { name: '/etc', exact: true }).waitFor();
-    await phone.locator('#dialog[open]').getByRole('button', { name: 'Close dialog' }).tap();
+    const settings = phone.locator('#dialog[open]');
+    await settings.getByRole('heading', { name: '/etc', exact: true }).waitFor();
+    await settings.getByRole('button', { name: 'llm', exact: true }).tap();
+    await settings.getByRole('button', { name: 'Open /dev/llm manual', exact: true }).tap();
+    const manual = phone.getByRole('dialog', { name: 'Manuals', exact: true });
+    await manual.getByText('Scholars believe the name arose from a defective spelling of אל עלם.', { exact: false }).waitFor();
+    await manual.getByRole('button', { name: 'Close manuals', exact: true }).tap();
+    if (await settings.isVisible()) await settings.getByRole('button', { name: 'Close dialog' }).tap();
     await phone.evaluate(async () => {
       await window.yhwh.call('file:create', '/History fixture', true);
       await window.YHWH.navigate('/History fixture');
@@ -68,10 +210,9 @@ async function main() {
     await history.getByRole('button', { name: 'Redo workspace change' }).tap();
     await phone.waitForFunction(() => window.YHWH.active().cwd === '/History fixture');
     await phone.evaluate(() => window.YHWH.navigate('/'));
-    await phone.evaluate(async () => {
-      await window.yhwh.call('file:save', '/Notes.md', '# Notes\n\nRoom for the page.\n', null);
-      await window.YHWH.openFile('/Notes.md');
-    });
+    await checkAndroidFiles(phone);
+    await createAndroidEntry(phone, 'New Markdown note', 'Notes');
+    await phone.waitForFunction(() => window.YHWH.active().file?.path === '/Notes.md');
     const header = phone.locator('.document-toolbar');
     const tools = phone.locator('#mobile-editor-toolbar');
     const toggle = header.getByRole('button', { name: 'Editing tools', exact: true });
@@ -94,9 +235,12 @@ async function main() {
     await presence.getByRole('button', { name: 'Close YHWH controls' }).tap();
     await phone.setViewportSize({ width: 800, height: 360 });
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
-    assert.equal(await phone.locator('#tab-strip, .tab-strip').isVisible(), true);
+    await phone.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Manage tabs' }).tap();
+    await phone.locator('#mobile-dialog[open]').getByRole('button', { name: /Notes\.md/ }).first().waitFor();
+    assert.deepEqual(compactErrors, []);
     await compact.close();
-    console.log('Passed compact Android layout in portrait and landscape.');
+    console.log('Passed Android touch navigation, file search, rename, editing, keyboard layout, and landscape.');
+    if (process.argv.includes('--android-ux')) return;
     for (const device of [
       { name: 'android-phone', width: 412, height: 915 },
       { name: 'iphone', width: 390, height: 844 },
