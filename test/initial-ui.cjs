@@ -7,7 +7,10 @@ module.exports = async function shellUI(page, artifacts) {
   const input = dialog.getByRole('textbox', { name: 'Command', exact: true });
   const manager = page.locator('#navigation-area');
   const dot = page.locator('#initial-dot');
-  const close = () => dialog.getByRole('button', { name: 'Close', exact: true }).tap();
+  const close = async () => {
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+  };
   const cwd = directory => page.waitForFunction(value => window.YHWH.active().cwd === value, directory);
   const tap = name => nav.getByRole('button', { name, exact: true }).tap();
   const sh = async source => {
@@ -38,10 +41,10 @@ module.exports = async function shellUI(page, artifacts) {
     await manager.waitFor();
     assert.ok((await manager.boundingBox()).width >= (await page.locator('#workspace').boundingBox()).width - 1);
     await tap('sh');
-    assert.equal(await input.evaluate(element => document.activeElement === element && parseFloat(getComputedStyle(element).fontSize) >= 34), true);
-    assert.equal(await dialog.evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)');
+    assert.equal(await input.evaluate(element => document.activeElement === element && parseFloat(getComputedStyle(element).fontSize) >= 20), true);
+    assert.notEqual(await dialog.evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)');
     assert.equal(await manager.isVisible(), true);
-    await page.screenshot({ path: path.join(artifacts, 'shell-glass.png') });
+    await page.screenshot({ path: path.join(artifacts, 'shell-command.png') });
     await close();
 
     await tap('New action');

@@ -5,12 +5,14 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { output } = require('../../lib/paths.cjs');
 const ui = output('mobile/ui'), artifacts = output('mobile/screenshots');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
 const url = 'http://localhost';
 async function mobileMenu(page, group) {
   await page.locator('#mobile-workspace-tools').getByRole('button', { name: 'Open menu', exact: true }).tap();
   const menu = page.locator('#mobile-dialog[open]');
-  if (group) await menu.getByRole('button', { name: group, exact: true }).tap();
+  for (const name of Array.isArray(group) ? group : group ? [group] : []) {
+    await menu.getByRole('button', { name, exact: typeof name === 'string' }).tap();
+  }
   return menu;
 }
 async function serveAsset(route) {
@@ -63,6 +65,8 @@ async function checkAndroidFiles(page) {
   const view = manager.getByRole('combobox', { name: 'Files view', exact: true });
   await view.selectOption('icons');
   assert.equal(await fileList.getAttribute('data-view'), 'icons');
+  await mobileMenu(page, ['Files actions', 'Preview size', 'Large']);
+  assert.equal(await manager.getAttribute('data-preview-size'), 'large');
   await view.selectOption('list');
   await manager.getByRole('button', { name: 'Actions for Café Trail.md', exact: true }).tap();
   const fileActions = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Café Trail.md', exact: true }) });
@@ -106,7 +110,7 @@ async function checkAndroidFiles(page) {
   await page.waitForFunction(path => window.YHWH.active().file?.path === path, editedPath);
 
   const editor = page.getByRole('textbox', { name: 'Document editor', exact: true });
-  await page.getByRole('button', { name: 'Draw a gesture from the center', exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Draw a gesture from the center', exact: true }).isVisible(), false);
   await editor.tap();
   await editor.press('Control+End');
   await page.keyboard.insertText('\nBring a lantern.');
@@ -131,7 +135,7 @@ async function checkAndroidFiles(page) {
     visualViewport.dispatchEvent(new Event('resize'));
   });
   try {
-    await page.locator('#mobile-nav').waitFor({ state: 'hidden' });
+    await nav.waitFor({ state: 'hidden' });
     await toolbar.getByRole('button', { name: 'Save file', exact: true }).waitFor();
     const toolBounds = await toolbar.boundingBox();
     assert.ok(toolBounds.y + toolBounds.height <= 501, 'Editing toolbar fits above simulated keyboard');
@@ -149,6 +153,85 @@ async function checkAndroidFiles(page) {
   await results.getByRole('button', { name: /Pantry\.md/ }).tap();
   await page.waitForFunction(() => window.YHWH.active().file?.path === '/Pantry.md');
   await page.evaluate(() => window.YHWH.navigate('/'));
+}
+
+async function checkNotesWorkspace(page) {
+  const dock = page.getByRole('navigation', { name: 'Workspace' });
+  const manager = page.getByRole('region', { name: 'File manager' });
+  const sheet = page.locator('#mobile-dialog[open]');
+  await page.evaluate(async () => {
+    await window.YHWH.showFilesAt('/Field Notes');
+    await window.yhwh.call('file:save', '/Field Notes/Project.md', '# Project\n\n## Milestones\n', null);
+    await window.yhwh.call('file:save', '/Field Notes/Journal.md', 'See [[Project#Milestones|the plan]].\n', null);
+    await window.yhwh.call('file:save', '/Field Notes/Project.txt', 'Plain text', null);
+  });
+  await manager.getByRole('button', { name: 'Locations', exact: true }).tap();
+  await sheet.getByRole('button', { name: /Pin current folder/ }).tap();
+  await sheet.getByRole('button', { name: 'Unpin /Field Notes' }).waitFor();
+  await sheet.getByRole('button', { name: 'App files', exact: true }).tap();
+  await page.waitForFunction(() => window.YHWH.active().cwd === '/');
+  await manager.getByRole('button', { name: 'Locations', exact: true }).tap();
+  await sheet.getByRole('button', { name: /Field Notes/ }).filter({ hasNotText: 'Unpin' }).tap();
+  await page.waitForFunction(() => window.YHWH.active().cwd === '/Field Notes');
+  await page.evaluate(() => window.YHWH.run('mobile-back'));
+  await page.waitForFunction(() => window.YHWH.active().cwd === '/');
+
+  const notes = () => dock.getByRole('button', { name: 'Notes', exact: true }).tap();
+  await notes();
+  await sheet.getByRole('button', { name: 'Use a different folder…' }).tap();
+  await sheet.getByRole('button', { name: 'Field Notes', exact: true }).tap();
+  await sheet.getByRole('button', { name: 'Use this folder', exact: true }).tap();
+  await sheet.getByRole('heading', { name: 'Notes', exact: true }).waitFor();
+  await sheet.getByRole('button', { name: 'Today’s note', exact: true }).tap();
+  await page.waitForFunction(() => /^\/Field Notes\/\d{4}-\d{2}-\d{2}\.md$/.test(window.YHWH.active().file?.path));
+  const today = await page.evaluate(() => window.YHWH.active().file.path);
+  await page.evaluate(path => window.yhwh.call('file:save', path, '# Keep this\n', null), today);
+  await notes();
+  await sheet.getByRole('button', { name: 'Today’s note', exact: true }).tap();
+  await sheet.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(async path => (await window.yhwh.call('file:read', path)).content, today), '# Keep this\n');
+
+  await notes();
+  await sheet.getByRole('button', { name: 'Find a note', exact: true }).tap();
+  await sheet.getByRole('searchbox').fill('project');
+  await sheet.getByRole('button', { name: 'Project.md', exact: true }).tap();
+  await page.waitForFunction(() => window.YHWH.active().file?.path === '/Field Notes/Project.md');
+  const details = page.getByRole('button', { name: 'Note details', exact: true });
+  await details.tap();
+  await sheet.getByRole('button', { name: 'Milestones', exact: true }).waitFor();
+  await sheet.getByRole('button', { name: /Journal\.md/ }).tap();
+  await page.waitForFunction(() => window.YHWH.active().file?.path === '/Field Notes/Journal.md');
+
+  await notes();
+  await sheet.getByRole('button', { name: 'New note…', exact: true }).tap();
+  await sheet.getByRole('textbox', { name: 'Name', exact: true }).fill('Scratch');
+  await sheet.getByRole('button', { name: 'Create', exact: true }).tap();
+  await page.waitForFunction(() => window.YHWH.active().file?.path === '/Field Notes/Scratch.md');
+}
+
+async function checkImageSwipe(page) {
+  await page.evaluate(async () => {
+    await window.yhwh.call('file:create', '/Swipe fixture', true);
+    await window.YHWH.showFilesAt('/Swipe fixture');
+  });
+  const chooser = page.waitForEvent('filechooser');
+  await page.evaluate(() => window.YHWH.run('mobile-import'));
+  const svg = require('../../test/viewer-fixtures.cjs')()['preview.svg'];
+  await (await chooser).setFiles(['01.svg', '02.svg'].map(name => ({ name, mimeType: 'image/svg+xml', buffer: svg })));
+  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('Imported 2'));
+  await page.evaluate(() => window.YHWH.openFile('/Swipe fixture/01.svg'));
+  const stage = page.locator('.viewer-image .image-stage');
+  await page.waitForFunction(() => document.querySelector('.viewer-image img')?.naturalWidth === 20);
+  await page.getByRole('button', { name: 'Next image', exact: true }).isEnabled().then(value => assert.ok(value));
+  const bounds = await stage.boundingBox();
+  const touch = await page.context().newCDPSession(page);
+  try {
+    const x = bounds.x + bounds.width * .75, y = bounds.y + bounds.height * .5;
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - bounds.width * .45, y }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForFunction(() => window.YHWH.active().file?.path === '/Swipe fixture/02.svg');
+  } finally { await touch.detach(); }
 }
 
 async function main() {
@@ -179,21 +262,29 @@ async function main() {
     await phone.goto(`${url}/?layout=compact`);
     await phone.waitForFunction(() => window.YHWH?.commands.has('mobile-presence'));
     assert.equal(await phone.locator('body.android-mobile').count(), 1);
-    await phone.locator('#navigation-area').waitFor();
+    const garden = phone.locator('.androgen-home');
+    await garden.getByRole('heading', { name: 'Androgen' }).waitFor();
+    assert.equal(await phone.locator('#navigation-area').isVisible(), false);
+    assert.match(await garden.evaluate(element => getComputedStyle(element, '::after').backgroundImage), /eve-garden/);
+    await phone.screenshot({ path: path.join(artifacts, 'androgen-home.png') });
+    await mobileMenu(phone, ['Workspace tools', 'Show shell tools']);
     await phone.locator('#mobile-nav').getByRole('button', { name: 'sh', exact: true }).tap();
     const shell = phone.locator('.initial-command-dialog[open]');
     await shell.getByRole('textbox', { name: 'Command', exact: true }).waitFor();
     await shell.getByRole('button', { name: 'Close', exact: true }).tap();
+    await mobileMenu(phone, ['Workspace tools', 'Hide shell tools']);
     const top = await mobileMenu(phone);
-    for (const name of ['/lib', '/etc', '/var', 'Files actions', 'Workspace history']) {
+    for (const name of ['Locations', 'Settings', 'Files actions', 'Workspace tools']) {
       assert.equal(await top.getByRole('button', { name, exact: true }).isVisible(), true);
     }
+    await top.getByRole('button', { name: 'Workspace tools', exact: true }).tap();
     for (const host of ['thedynamiclinker.com', 'wethenameless.com']) {
       await top.getByRole('button', { name: host, exact: true }).tap();
       await phone.waitForFunction(host => window.openedSites.some(url => new URL(url).hostname === host), host);
-      if (!await top.isVisible()) await mobileMenu(phone);
+      if (!await top.isVisible()) await mobileMenu(phone, 'Workspace tools');
     }
-    await top.getByRole('button', { name: '/etc', exact: true }).tap();
+    await top.getByRole('button', { name: 'Close', exact: true }).tap();
+    await mobileMenu(phone, 'Settings');
     const settings = phone.locator('#dialog[open]');
     await settings.getByRole('heading', { name: '/etc', exact: true }).waitFor();
     await settings.getByRole('button', { name: 'llm', exact: true }).tap();
@@ -206,11 +297,11 @@ async function main() {
       await window.yhwh.call('file:create', '/History fixture', true);
       await window.YHWH.navigate('/History fixture');
     });
-    let history = await mobileMenu(phone, 'Workspace history');
+    let history = await mobileMenu(phone, ['Workspace tools', 'Workspace history']);
     assert.equal(await history.getByRole('button', { name: 'Redo workspace change' }).isDisabled(), true);
     await history.getByRole('button', { name: 'Undo workspace change' }).tap();
     await phone.waitForFunction(() => window.YHWH.active().cwd === '/');
-    history = await mobileMenu(phone, 'Workspace history');
+    history = await mobileMenu(phone, ['Workspace tools', 'Workspace history']);
     await history.getByRole('button', { name: 'Redo workspace change' }).tap();
     await phone.waitForFunction(() => window.YHWH.active().cwd === '/History fixture');
     await phone.evaluate(() => window.YHWH.navigate('/'));
@@ -222,7 +313,7 @@ async function main() {
     const toggle = header.getByRole('button', { name: 'Editing tools', exact: true });
     assert.equal(await header.getByRole('textbox', { name: 'Filename' }).inputValue(), 'Notes.md');
     assert.equal(await tools.isVisible(), false);
-    await phone.locator('#mobile-nav').waitFor();
+    await phone.locator('#mobile-workspace-tools').waitFor();
     const body = await phone.locator('body').boundingBox();
     const writing = await phone.locator('.cm-editor:visible').boundingBox();
     assert.ok(writing.height >= body.height * 0.78, `editor height ${writing.height} in ${body.height}`);
@@ -231,20 +322,22 @@ async function main() {
     await tools.getByRole('button', { name: 'Save file' }).waitFor();
     await toggle.tap();
     await tools.waitFor({ state: 'hidden' });
-    await phone.locator('#mobile-workspace-tools').getByRole('button', { name: 'Open menu' }).tap();
-    await phone.getByRole('button', { name: 'YHWH controls', exact: true }).tap();
+    await mobileMenu(phone, ['Workspace tools', 'YHWH controls']);
     const presence = phone.getByRole('dialog', { name: 'YHWH controls' });
     await presence.getByRole('button', { name: 'Adjust YHWH level' }).tap();
     await presence.getByRole('slider', { name: 'YHWH level' }).waitFor();
     await presence.getByRole('button', { name: 'Close YHWH controls' }).tap();
     await phone.setViewportSize({ width: 800, height: 360 });
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
-    await phone.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Manage tabs' }).tap();
+    await mobileMenu(phone, /^Tabs \(/);
     await phone.locator('#mobile-dialog[open]').getByRole('button', { name: /Notes\.md/ }).first().waitFor();
     await phone.keyboard.press('Escape');
     await phone.setViewportSize({ width: 360, height: 800 });
     assert.deepEqual(compactErrors, []);
+    await checkNotesWorkspace(phone);
+    await mobileMenu(phone, ['Workspace tools', 'Show shell tools']);
     await require('./initial-ui.cjs')(phone, artifacts);
+    await checkImageSwipe(phone);
     await compact.close();
     console.log('Passed Android touch navigation, file search, rename, editing, keyboard layout, and landscape.');
     if (process.argv.includes('--android-ux')) return;

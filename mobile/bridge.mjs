@@ -64,7 +64,7 @@ function version(stat, bytes) {
 // here: the renderer, CodeMirror, Markdown, commands and verse model are shared.
 export function createMobileBridge({
   storage, defaults, words, verses, builtinPlugins = [], external, clipboard, share, choose, platform, circus, prepareMedia,
-  fanMail, bookLists, songMediaURL, merchBrowser = external,
+  fanMail, bookLists, songMediaURL, prepareThumbnail, merchBrowser = external,
 }) {
   const home = () => storage.home || HOME;
   const samuel = () => storage.samuel ?? platform === 'android';
@@ -327,9 +327,14 @@ export function createMobileBridge({
     async 'file:info'(filename, thumbnail) {
       const { path, name, mime, viewer, language, size } = await read(filename, true);
       let url;
-      if (thumbnail === true && viewer === 'image') {
-        if (platform !== 'web' && prepareMedia) url = await prepareMedia(path);
-        else if (size <= 4 * 1024 * 1024) url = `data:${mime};base64,${base64(await storage.read(path))}`;
+      if (thumbnail === true) {
+        const playable = viewer === 'image' || viewer === 'video';
+        if (prepareThumbnail && playable && mime !== 'image/svg+xml') {
+          url = await prepareThumbnail(path, viewer).catch(() => undefined);
+        } else if (viewer === 'image') {
+          if (platform !== 'web' && prepareMedia) url = await prepareMedia(path);
+          else if (size <= 4 * 1024 * 1024) url = `data:${mime};base64,${base64(await storage.read(path))}`;
+        }
       }
       return { name, mime, viewer, language, url };
     },

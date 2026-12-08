@@ -1,9 +1,12 @@
 import { showWorkspaceDialog } from '../../yhwh-default/src/preview-dialog.js';
 import { installTabDrag } from '../../yhwh-default/src/tab-drag.js';
 import { fileIcons } from '../../yhwh-default/src/file-icons.js';
-import { ArrowUp, ArrowUpRight, ChevronDown, Link2, Plus, Search, Settings2, X, createElement } from 'lucide';
+import { ArrowUp, ArrowUpRight, BookOpen, ChevronDown, FolderOpen, House, Link2, ListTree, MapPin, Plus, Search, Settings2, X, createElement } from 'lucide';
 import { HOME, legacyPath, normalize } from './bridge.mjs';
 import { rememberQuickFile, showQuickFind } from './quick-find.js';
+import { installWorkspaceSheets } from './workspace-sheets.js';
+import { installGardenHome } from './androgen-home.js';
+import { showNoteDetails } from './note-details.js';
 import { mountGuide } from '../../lib/nsh.cjs';
 import { undo, redo } from '@codemirror/commands';
 import { syntaxTree } from '@codemirror/language';
@@ -17,15 +20,18 @@ const icon = ([tag, attrs, children]) => createElement([tag, {
 }, children]).outerHTML;
 
 function sheet(title) {
-  let dialog = document.querySelector('#mobile-dialog');
-  if (!dialog) { dialog = document.createElement('dialog'); dialog.id = 'mobile-dialog'; document.body.append(dialog); }
-  if (dialog.open) dialog.close();
+  const previous = document.querySelector('#mobile-dialog');
+  if (previous?.open) previous.close();
+  previous?.remove();
+  const dialog = document.createElement('dialog');
+  dialog.id = 'mobile-dialog';
+  document.body.append(dialog);
   dialog.innerHTML = `<header><h2 id="mobile-dialog-title">${escape(title)}</h2><button type="button" aria-label="Close">${icon(X)}</button></header><div class="mobile-sheet-content"></div>`;
   dialog.setAttribute('aria-labelledby', 'mobile-dialog-title');
   dialog.querySelector('header button').onclick = () => dialog.close();
   showWorkspaceDialog(dialog); return dialog;
 }
-export function pickPath(storage, kind, cwd = HOME, name = '') {
+export function pickPath(storage, kind, cwd = HOME, name = '', root = HOME) {
   return new Promise(resolve => {
     const dialog = sheet(kind === 'save' ? 'Save as' : kind === 'directory' ? 'Choose folder' : 'Open file');
     const content = dialog.querySelector('.mobile-sheet-content');
@@ -43,7 +49,7 @@ export function pickPath(storage, kind, cwd = HOME, name = '') {
         button.onclick = () => Promise.resolve().then(handler).catch(error => { content.querySelector('[role=alert]').textContent = error.message; });
         list.append(button);
       };
-      if (path !== HOME) row('Parent folder', () => render(normalize('..', path)), fileIcons.parent);
+      if (path !== root) row('Parent folder', () => render(normalize('..', path)), fileIcons.parent);
       if (kind === 'directory') row('Use this folder', () => { result = path; dialog.close(); });
       for (const item of entries.filter(item => !item.name.startsWith('.')).sort((a,b) => Number(b.directory)-Number(a.directory) || a.name.localeCompare(b.name))) {
         if (kind === 'directory' && !item.directory) continue;
@@ -56,7 +62,9 @@ export function pickPath(storage, kind, cwd = HOME, name = '') {
       content.querySelector('form').onsubmit = async event => {
         event.preventDefault();
         try {
-          const path = normalize(content.querySelector('input').value, cwd), stat = await storage.stat(path);
+          const path = normalize(content.querySelector('input').value, cwd);
+          if (root !== HOME && path !== root && !path.startsWith(root + '/')) throw new Error('Choose a path inside this folder view.');
+          const stat = await storage.stat(path);
           if (stat?.directory) { if (kind === 'directory') { result = path; dialog.close(); } else await render(path); return; }
           if (kind !== 'save' && !stat) throw new Error('File not found.');
           if (kind === 'directory') throw new Error('Choose a folder.');
@@ -73,7 +81,7 @@ export function pickPath(storage, kind, cwd = HOME, name = '') {
   });
 }
 
-function installAndroidFiles(app, storageButton) {
+function installAndroidFiles(app, storageButton, storage) {
   const files = document.querySelector('#files');
   const list = files.querySelector('#file-list');
   const pathForm = files.querySelector('#location-form');
@@ -88,11 +96,12 @@ function installAndroidFiles(app, storageButton) {
   const shortcuts = files.querySelector('.file-parent-row');
   const tools = document.createElement('header');
   tools.id = 'android-file-tools';
-  tools.innerHTML = `<h2>Files</h2><button type="button" data-command="mobile-create" aria-label="Create in this folder">${icon(Plus)}</button>
+  tools.innerHTML = `<h2>Files</h2><button type="button" data-command="mobile-locations" aria-label="Locations">${icon(MapPin)}</button><button type="button" data-command="mobile-create" aria-label="Create in this folder">${icon(Plus)}</button>
     <button type="button" data-command="mobile-files-actions" aria-label="Files actions">${icon(Settings2)}</button>
     <button type="button" data-command="mobile-close-files" aria-label="Close files">${icon(X)}</button>`;
   files.prepend(tools);
   tools.querySelector('h2').after(select);
+  select.classList.add('android-select-active');
   for (const option of view.options) option.textContent = option.value === 'icons' ? 'Icons' : 'List';
   const viewPicker = view.closest('label');
   viewPicker.querySelector('code').outerHTML = fileIcons.list;
@@ -130,8 +139,38 @@ function installAndroidFiles(app, storageButton) {
   submit.textContent = 'Go';
   submit.hidden = true;
   filter.append(submit);
+  filter.hidden = !query.value;
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button';
+  dismiss.setAttribute('aria-label', 'Close filter');
+  dismiss.innerHTML = icon(X);
+  dismiss.onclick = () => {
+    if (source.value !== 'ls') {
+      source.value = 'ls';
+      source.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    query.value = '';
+    query.dispatchEvent(new Event('input', { bubbles: true }));
+    filter.hidden = true;
+    list.focus({ preventScroll: true });
+  };
+  filter.append(dismiss);
+  function filterFolder(value) {
+    return async () => {
+      if (!app.active().showFiles) await app.run('focus-files');
+      if (source.value !== value) {
+        source.value = value;
+        source.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      filter.hidden = false;
+      query.focus();
+    };
+  }
+  app.addCommand({ id: 'android-folder-filter', name: 'Filter this folder', run: filterFolder('ls') });
+  app.addCommand({ id: 'android-pattern-filter', name: 'Find by path pattern', run: filterFolder('find') });
   const syncFilter = () => {
     const find = source.value === 'find';
+    filter.dataset.source = source.value;
     query.placeholder = find ? 'Path pattern' : 'Filter this folder';
     submit.hidden = !find;
     if (viewPicker.dataset.view !== view.value) {
@@ -181,7 +220,7 @@ function installAndroidFiles(app, storageButton) {
       const target = destination;
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = name;
+      button.textContent = target === HOME ? 'App files' : target === storage.sharedPath ? 'Phone storage' : name;
       button.title = target;
       if (target === cwd) button.setAttribute('aria-current', 'location');
       button.onclick = () => {
@@ -292,9 +331,33 @@ function installWikiSuggestions(app, toolbar) {
   };
 }
 
+function installImageSwipe() {
+  let start;
+  document.addEventListener('touchstart', event => {
+    const stage = event.target.closest('.viewer-image .image-stage');
+    if (event.touches.length !== 1 || !stage || stage.scrollWidth > stage.clientWidth + 2
+        || stage.scrollHeight > stage.clientHeight + 2) { start = null; return; }
+    const touch = event.touches[0];
+    start = { stage, x: touch.clientX, y: touch.clientY };
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+  document.addEventListener('touchend', event => {
+    const gesture = start;
+    start = null;
+    if (!gesture?.stage.isConnected || event.touches.length) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - gesture.x, dy = touch.clientY - gesture.y;
+    if (Math.abs(dx) < 52 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+    const label = dx < 0 ? 'Next image' : 'Previous image';
+    gesture.stage.closest('.viewer-image').querySelector(`button[aria-label="${label}"]`)?.click();
+  }, { passive: true });
+}
+
 export function installMobile(app, storage, { compact = false, androidLayout = false } = {}) {
   const body = document.body;
   body.classList.toggle('android-mobile', androidLayout);
+  body.classList.toggle('androgen', androidLayout);
+  body.classList.toggle('estrogen', storage.platform === 'ios');
   for (const id of ['be-root', 'be-yhwh']) app.commands.delete(id);
   const closeDrawer = () => { if (app.active()?.showFiles) app.run('toggle-files'); };
   const closeSheets = () => { for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close(); };
@@ -325,26 +388,47 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
     updateStorageButton();
     await app.refresh();
   };
+  let requestPhoneStorage;
   if (android) {
     command('mobile-app-files', 'App files', () => showFiles(HOME));
-    command('mobile-shared-storage', 'Open shared storage', async () => {
-      if (storage.sharedPath) return showFiles(storage.sharedPath);
+    requestPhoneStorage = async (showBrowser = true) => {
+      if (storage.sharedPath) return showBrowser ? showFiles(storage.sharedPath) : undefined;
       if (!storage.sharedAvailable) throw new Error('Android shared storage is unavailable right now.');
       if (storageButton.disabled) return;
       storageButton.disabled = true;
+      const tab = app.active(), directory = tab.cwd;
       try {
         const path = await storage.requestSharedStorage();
         app.updateMobileHome(storage.home, storage.samuel);
         updateStorageButton();
-        if (path) await showFiles(path);
-        else app.notice('Allow storage access for YHWH to browse shared storage.');
+        if (path && showBrowser) await showFiles(path);
+        else if (path && tab === app.active() && tab.cwd === directory && directory === HOME && !tab.file) {
+          await app.navigate(path, tab);
+        } else if (!path && showBrowser) app.notice('Allow storage access for Androgen to browse shared storage.');
       } finally { storageButton.disabled = false; }
-    });
+    };
+    command('mobile-shared-storage', 'Open shared storage', requestPhoneStorage);
   }
   if (ios) command('mobile-open-folder', 'Open folder from Files', async () => {
     const path = await storage.openFolder();
     if (path) await showFiles(path);
   });
+  const sheets = installWorkspaceSheets({
+    app, storage, sheet, pickPath,
+    createNote: directory => createNamed(false, directory),
+  });
+  const garden = androidLayout ? installGardenHome(app, storage, sheets) : null;
+  if (garden) {
+    command('mobile-home', 'Home', garden.open);
+    command('mobile-write-note', 'New note', () => createNamed(false, sheets.notesDirectory()));
+    command('mobile-daily-note', 'Today’s note', () => sheets.openDaily(sheets.notesDirectory()));
+  }
+  command('mobile-notes', 'Notes', sheets.showNotes);
+  command('mobile-locations', 'Locations', sheets.showLocations);
+  command('mobile-note-details', 'Note details', () => showNoteDetails({
+    app, storage, sheet, scope: sheets.notesDirectory(),
+  }));
+
   const header = document.createElement('nav'); header.id = 'mobile-workspace-tools'; header.setAttribute('aria-label', 'Workspace');
   header.innerHTML = `
     <button data-command="toggle-files" aria-label="Files" aria-controls="navigation-area">
@@ -360,7 +444,24 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
     <button data-command="mobile-actions" aria-label="Open menu">
       <span class="mobile-nav-icon" aria-hidden="true">${androidLayout ? '<span class="ld-mark"></span>' : fileIcons.more}</span>
     </button>`;
-  document.querySelector('#workspace').before(header);
+  if (androidLayout) {
+    header.innerHTML = `
+      <button data-command="mobile-home" aria-label="Home">
+        <span class="mobile-nav-icon">${icon(House)}</span><span>Home</span>
+      </button>
+      <button data-command="toggle-files" aria-label="Files" aria-controls="navigation-area">
+        <span class="mobile-nav-icon">${icon(FolderOpen)}</span><span>Files</span>
+      </button>
+      <button data-command="mobile-notes" aria-label="Notes">
+        <span class="mobile-nav-icon">${icon(BookOpen)}</span><span>Notes</span>
+      </button>
+      <button data-command="mobile-find" aria-label="Find file">
+        <span class="mobile-nav-icon">${icon(Search)}</span><span>Search</span>
+      </button>
+      <button data-command="mobile-actions" aria-label="Open menu">
+        <span class="mobile-nav-icon" aria-hidden="true">${fileIcons.more}</span><span>More</span>
+      </button>`;
+  } else document.querySelector('#workspace').before(header);
   const files = header.querySelector('[data-command="toggle-files"]');
   const count = header.querySelector('#mobile-tab-count');
   const nav = document.createElement('nav'); nav.id = 'mobile-nav'; nav.setAttribute('aria-label', 'Shell');
@@ -387,9 +488,36 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
   // Retain the editor selection when tapping the toolbar.
   toolbar.onpointerdown = event => { if (!languageControls.contains(event.target)) event.preventDefault(); };
   body.append(toolbar, nav);
-  const syncFiles = androidLayout ? installAndroidFiles(app, storageButton) : null;
+  if (androidLayout) {
+    body.append(header);
+    try { body.classList.toggle('mobile-shell-open', localStorage.getItem('yhwh:mobile:shell-tools') === '1'); }
+    catch { /* Optional preference. */ }
+    command('mobile-shell-tools', 'Toggle shell tools', () => {
+      const open = body.classList.toggle('mobile-shell-open');
+      try { localStorage.setItem('yhwh:mobile:shell-tools', open ? '1' : '0'); } catch { /* Optional preference. */ }
+    });
+  }
+  const syncFiles = androidLayout ? installAndroidFiles(app, storageButton, storage) : null;
   const syncWiki = androidLayout ? installWikiSuggestions(app, toolbar) : null;
   if (androidLayout) {
+    installImageSwipe();
+    const folderPane = document.querySelector('#files');
+    const sizes = ['small', 'medium', 'large'];
+    let preferred;
+    try { preferred = localStorage.getItem('yhwh:android:preview-size'); } catch { /* Optional preference. */ }
+    folderPane.dataset.previewSize = sizes.includes(preferred) ? preferred : 'medium';
+    for (const size of sizes) {
+      const label = size[0].toUpperCase() + size.slice(1) + ' previews';
+      command(`mobile-previews-${size}`, label, () => {
+        folderPane.dataset.previewSize = size;
+        try { localStorage.setItem('yhwh:android:preview-size', size); } catch { /* Optional preference. */ }
+      });
+    }
+    command('mobile-file-display', 'Preview size', () => {
+      menu('Preview size', sizes.map(size => [
+        size[0].toUpperCase() + size.slice(1), `mobile-previews-${size}`,
+      ]));
+    });
     command('mobile-close-files', 'Close files', closeDrawer);
     command('mobile-find', 'Find a file', () => showQuickFind({ app, sheet, storage }));
   }
@@ -425,13 +553,26 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
     };
     documentToolbar.querySelector('#view-mode').before(editTools);
   }
+  const details = document.createElement('button');
+  details.type = 'button';
+  details.dataset.command = 'mobile-note-details';
+  details.setAttribute('aria-label', 'Note details');
+  details.innerHTML = icon(ListTree);
+  document.querySelector('#document #view-mode').before(details);
+
   const sync = () => {
-    count.textContent = app.tabs.length;
+    if (count) count.textContent = app.tabs.length;
     const visible = !document.querySelector('#navigation-area').hidden;
     files.setAttribute('aria-expanded', String(visible));
     const tab = app.active();
+    const homeButton = header.querySelector('[data-command="mobile-home"]');
+    if (homeButton) {
+      if (!visible && garden.isOpen(tab)) homeButton.setAttribute('aria-current', 'page');
+      else homeButton.removeAttribute('aria-current');
+    }
     body.classList.toggle('mobile-dot-hidden', !visible && tab?.focusView !== 'document');
     const reading = tab?.file?.mode === 'reading';
+    details.hidden = tab?.file?.language !== 'markdown' || tab.focusView !== 'document';
     toolbar.hidden = visible || !tab?.editor || tab.focusView !== 'document' || compact && reading;
     if (editTools) {
       editTools.hidden = toolbar.hidden || reading;
@@ -456,40 +597,55 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
   app.on('focus', focusFiles);
   focusFiles(app.active());
   app.on('open', file => {
-    if (androidLayout) {
-      rememberQuickFile(file);
-      if (file !== app.active()?.file) return;
-    }
+    rememberQuickFile(file);
+    if (androidLayout && file !== app.active()?.file) return;
     body.classList.remove('mobile-tools-open'); closeDrawer(); closeSheets(); sync();
   });
-  let start;
-  body.addEventListener('touchstart', event => {
-    const touch = event.touches[0];
-    start = event.touches.length === 1 && !document.querySelector('dialog[open]')
-      && !event.target.closest('#mode-song-width, .android-file-breadcrumbs, .file-filter, input')
-      && (touch.clientX < 24 || event.target.closest('#navigation-area'))
-      ? { x: touch.clientX, y: touch.clientY } : null;
-  }, { passive: true });
-  body.addEventListener('touchend', event => {
-    if (!start) return;
-    const touch = event.changedTouches[0], dx = touch.clientX-start.x, dy = touch.clientY-start.y;
-    if (Math.abs(dx) > 75 && Math.abs(dy) < 50) {
-      if (dx > 0 && !app.active().showFiles) app.run('toggle-files');
-      else if (dx < 0) closeDrawer();
-    }
-    start = null;
-  }, { passive: true });
-  body.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+  if (!androidLayout) {
+    let start;
+    body.addEventListener('touchstart', event => {
+      const touch = event.touches[0];
+      start = event.touches.length === 1 && !document.querySelector('dialog[open]')
+        && !event.target.closest('#mode-song-width, .android-file-breadcrumbs, .file-filter, input')
+        && (touch.clientX < 24 || event.target.closest('#navigation-area'))
+        ? { x: touch.clientX, y: touch.clientY } : null;
+    }, { passive: true });
+    body.addEventListener('touchend', event => {
+      if (!start) return;
+      const touch = event.changedTouches[0], dx = touch.clientX-start.x, dy = touch.clientY-start.y;
+      if (Math.abs(dx) > 75 && Math.abs(dy) < 50) {
+        if (dx > 0 && !app.active().showFiles) app.run('toggle-files');
+        else if (dx < 0) closeDrawer();
+      }
+      start = null;
+    }, { passive: true });
+    body.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+  }
   command('mobile-back', 'Back', () => {
     const dialog = document.querySelector('dialog[open]'); if (dialog) { dialog.close(); return; }
     const tab = app.active();
-    if (tab.showFiles && (!androidLayout || !body.classList.contains('keyboard-open'))) { closeDrawer(); return; }
+    if (!androidLayout && tab.showFiles) { closeDrawer(); return; }
     if (document.activeElement?.isContentEditable || body.classList.contains('keyboard-open')) {
       document.activeElement?.blur();
       return;
     }
+    if (androidLayout && tab.showFiles) {
+      if (tab.fileSelectionMode) return app.run('files-select-mode');
+      if (tab.cwd !== (tab.worldRoot || tab.systemRoot || storage.mountRoot(tab.cwd))) return app.run('parent');
+      if (tab.file || tab.focusView !== 'document') closeDrawer();
+      return;
+    }
     if (app.workspaceClearMode(tab) === 'preview') return app.clearWorkspaceView(tab);
+    if (garden?.isOpen(tab)) {
+      if (tab.file) return app.run('focus-document');
+      return 'minimize';
+    }
     if (tab.pluginView?.id === tab.focusView) return app.run('focus-document');
+    if (androidLayout) {
+      if (tab.focusView !== 'document') return app.run('focus-document');
+      if (tab.file) return app.showFilesAt(directoryOf(tab.file.path), { tab });
+      return garden.open();
+    }
     return app.run('back');
   });
   command('mobile-tabs', 'Manage tabs', () => {
@@ -582,51 +738,51 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
     }
     return content;
   }
-  if (androidLayout) {
-    const createNamed = folder => {
-      const title = folder ? 'New folder' : 'New Markdown note';
-      const tab = app.active(), directory = tab.cwd;
-      const dialog = sheet(title);
-      const content = dialog.querySelector('.mobile-sheet-content');
-      content.innerHTML = `<p class="android-create-path">${escape(document.querySelector('#location').dataset.current || directory)}</p>
-        <form class="android-create-form"><label>Name
-          <div><input name="name" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">${folder ? '' : '<span aria-hidden="true">.md</span>'}</div>
-        </label><p role="alert"></p><button type="submit" class="primary">Create</button></form>`;
-      const form = content.querySelector('form');
-      const input = form.elements.name;
-      const submit = form.querySelector('[type="submit"]');
-      const status = form.querySelector('[role="alert"]');
-      input.focus();
-      form.onsubmit = async event => {
-        event.preventDefault();
-        if (submit.disabled) return;
-        const name = input.value.trim();
-        if (!name) { status.textContent = 'Enter a name.'; return; }
-        submit.disabled = true;
-        status.textContent = '';
-        try {
-          const result = await window.yhwh.call('name:create', tab.id, { directory,
-            kind: folder ? 'place' : 'thing', type: folder ? 'none' : 'plain',
-            name: folder || /\.md$/i.test(name) ? name : name + '.md',
-          });
-          if (form.isConnected && dialog.open) dialog.close();
-          if (!app.tabs.includes(tab)) return;
-          if (folder) {
-            if (app.active() === tab) await app.showFilesAt(result.path, { tab });
-            else await app.refresh(tab);
-          } else if (app.active() === tab) await app.openFile(result.path, tab, { edit: true, keepDirectory: true, newTab: tab.dirty });
+  function createNamed(folder, directory = app.active().cwd) {
+    const title = folder ? 'New folder' : 'New Markdown note';
+    const tab = app.active();
+    const dialog = sheet(title);
+    const content = dialog.querySelector('.mobile-sheet-content');
+    content.innerHTML = `<p class="android-create-path">${escape(directory)}</p>
+      <form class="android-create-form"><label>Name
+        <div><input name="name" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">${folder ? '' : '<span aria-hidden="true">.md</span>'}</div>
+      </label><p role="alert"></p><button type="submit" class="primary">Create</button></form>`;
+    const form = content.querySelector('form');
+    const input = form.elements.name;
+    const submit = form.querySelector('[type="submit"]');
+    const status = form.querySelector('[role="alert"]');
+    input.focus();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      const name = input.value.trim();
+      if (!name) { status.textContent = 'Enter a name.'; return; }
+      submit.disabled = true;
+      status.textContent = '';
+      try {
+        const result = await window.yhwh.call('name:create', tab.id, { directory,
+          kind: folder ? 'place' : 'thing', type: folder ? 'none' : 'plain',
+          name: folder || /\.md$/i.test(name) ? name : name + '.md',
+        });
+        if (form.isConnected && dialog.open) dialog.close();
+        if (!app.tabs.includes(tab)) return;
+        if (folder) {
+          if (app.active() === tab) await app.showFilesAt(result.path, { tab });
           else await app.refresh(tab);
-        } catch (error) {
-          if (form.isConnected && dialog.open) status.textContent = error.message;
-          else app.notice(error.message);
-        } finally { submit.disabled = false; }
-      };
+        } else if (app.active() === tab) await app.openFile(result.path, tab, { edit: true, keepDirectory: true, newTab: tab.dirty });
+        else await app.refresh(tab);
+      } catch (error) {
+        if (form.isConnected && dialog.open) status.textContent = error.message;
+        else app.notice(error.message);
+      } finally { submit.disabled = false; }
     };
+  }
+  command('mobile-new-note', 'New Markdown note', () => createNamed(false));
+  if (androidLayout) {
     command('mobile-create', 'Create', () => menu('Create', [
       ['New Markdown note…', 'mobile-new-note'], ['New folder…', 'mobile-new-folder'],
       ['New file', 'new-file'], ['Import files…', 'mobile-import'],
     ]));
-    command('mobile-new-note', 'New Markdown note', () => createNamed(false));
     command('mobile-new-folder', 'New folder', () => createNamed(true));
   }
   command('mobile-library', 'Mobile /lib', () => menu('/lib', [
@@ -639,12 +795,16 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
     const leave = app.active().worldRoot ? [['Leave folder root', 'leave-world']] : [];
     const tab = app.active();
     const fileOptions = androidLayout ? [
+      ['Filter this folder', 'android-folder-filter'],
+      ['Find by path pattern', 'android-pattern-filter'],
+      ['Preview size', 'mobile-file-display'],
+      [tab.fileSelectionMode ? 'Finish selecting' : 'Select files', 'files-select-mode'],
       ['Paste files here', 'files-paste'],
       ['Refresh folder', 'refresh'],
       [tab.config.values.show_hidden === 'true' ? 'Hide hidden files' : 'Show hidden files', 'toggle-hidden'],
     ] : [];
     menu('Files actions', [
-      ...locations, ['Places', 'places'], ['Add name', 'add-name'], ...leave,
+      ['Locations', 'mobile-locations'], ...locations, ['Places', 'places'], ['Add name', 'add-name'], ...leave,
       ['grep · Search files', 'grep'], ['sed · Rename files', 'sed'], ...fileOptions,
       ['Import files…', 'mobile-import'], ['Export or share file…', 'mobile-share'],
       ['Files and backups', 'mobile-guide'],
@@ -660,41 +820,50 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
     const tab = app.active();
     if (app.workspaceClearMode(tab) === 'preview') return app.clearWorkspaceView(tab);
   });
+  command('mobile-advanced', 'Workspace tools', () => {
+    const tab = app.active();
+    const preview = app.workspaceClearMode(tab) === 'preview' ? [['Clear preview', 'mobile-clear-preview']] : [];
+    const content = menu('Workspace tools', [
+      ['Commands and manuals', 'mobile-library'], ['/var', 'var-directory'], ['/dev/llm', 'eternal'],
+      ['Music', 'yhwh-songs'], ['YHWH controls', 'mobile-presence'], ['Workspace history', 'mobile-workspace-history'],
+      [body.classList.contains('mobile-shell-open') ? 'Hide shell tools' : 'Show shell tools', 'mobile-shell-tools'],
+      ...preview, ['Help and shortcuts', 'help'],
+    ]);
+    const sites = document.createElement('div');
+    sites.className = 'android-menu-sites';
+    for (const domain of ['thedynamiclinker.com', 'wethenameless.com']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.url = `https://${domain}/`;
+      button.innerHTML = `<span>${domain}</span>${icon(ArrowUpRight)}`;
+      sites.append(button);
+    }
+    content.append(sites, merchShortcut, houseReminder);
+  });
   command('mobile-actions', 'Mobile menu', () => {
+    if (androidLayout) {
+      menu('More', [
+        [`Tabs (${app.tabs.length})`, 'mobile-tabs'],
+        ['Locations', 'mobile-locations'],
+        ['Settings', 'settings'],
+        ['Files actions', 'mobile-files-actions'],
+        ['Workspace tools', 'mobile-advanced'],
+      ]);
+      return;
+    }
     const presence = compact ? [['YHWH controls', 'mobile-presence']] : [];
     const preview = app.workspaceClearMode(app.active()) === 'preview' ? [['Clear preview', 'mobile-clear-preview']] : [];
-    const routes = [['/lib', 'mobile-library'], ['/etc', 'settings'], ['/var', 'var-directory']];
-    if (androidLayout) routes.push(['/dev/llm', 'eternal'], ['/media', 'yhwh-songs']);
     const content = menu('YHWH', [
-      ...routes,
+      ['/lib', 'mobile-library'], ['/etc', 'settings'], ['/var', 'var-directory'], ['Notes', 'mobile-notes'],
       ['Files actions', 'mobile-files-actions'], ['Workspace history', 'mobile-workspace-history'],
       ...preview, ...presence, ['Help and shortcuts', 'help'],
     ]);
-    if (androidLayout) {
-      const routeGrid = document.createElement('div');
-      routeGrid.className = 'android-menu-routes';
-      for (const [, id] of routes) {
-        const button = content.querySelector(`[data-mail-command="${id}"]`);
-        if (button) routeGrid.append(button);
-      }
-      content.prepend(routeGrid);
-      const sites = document.createElement('div');
-      sites.className = 'android-menu-sites';
-      for (const domain of ['thedynamiclinker.com', 'wethenameless.com']) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.url = `https://${domain}/`;
-        button.innerHTML = `<span>${domain}</span>${icon(ArrowUpRight)}`;
-        sites.append(button);
-      }
-      content.append(sites);
-    }
     content.append(merchShortcut, houseReminder);
   });
   command('mobile-guide', 'Mobile files and backups', () => {
     const location = android
       ? 'Grant shared storage access to browse and edit the files on your phone. The <code>~</code> shortcut opens shared storage with access granted. Open <strong>App files</strong> under <strong>Files actions</strong> for files saved in YHWH’s own storage.'
-      : ios ? 'Find your notes in Files → On My iPhone/iPad → YHWH. In YHWH, tap <strong>Open folder…</strong> to edit a folder in place through Files.'
+      : ios ? 'Find your notes in Files → On My iPhone/iPad → Estrogen. In YHWH, tap <strong>Open folder…</strong> to edit a folder in place through Files.'
         : '<code>/</code> opens the browser’s local workspace.';
     const dialog = sheet('Files and backups');
     dialog.querySelector('.mobile-sheet-content').innerHTML = `<p>${location} Use Import files to copy files into the current folder, or Export or share file to send a saved file elsewhere.</p><p>Save edits before leaving. YHWH keeps a recovery draft if the operating system stops the app. Trash moves files to the hidden <code>.Trash</code> folder at the top of their storage location. Enable hidden files to recover them.</p><p>Keep exported backups of app files. Uninstalling removes app-owned files and settings.</p>`;
@@ -818,6 +987,16 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
   };
   window.visualViewport?.addEventListener('resize', viewport); window.addEventListener('resize', viewport);
   window.addEventListener('yhwh:mobile-viewport', viewport);
+  if (garden && !app.active()?.file) garden.open();
+  if (android && !storage.sharedPath && storage.sharedAvailable) {
+    try {
+      const requested = 'yhwh:android:requested-phone-storage';
+      if (!localStorage.getItem(requested)) {
+        localStorage.setItem(requested, '1');
+        setTimeout(() => requestPhoneStorage(false).catch(error => app.notice(error.message)), 0);
+      }
+    } catch { /* The Files panel continues to offer manual access. */ }
+  }
   viewport();
   return refreshFiles;
 }

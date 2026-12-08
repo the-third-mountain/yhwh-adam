@@ -1,4 +1,9 @@
-# YHWH Adam for Android
+# Androgen for Android
+
+Androgen is the Android app built from the YHWH Adam repository. Its garden
+home opens with New note, Today’s note, and the latest notes you have opened.
+A fig tree fills the corner of the home screen, with Eve turned away amid the foliage.
+Estrogen uses an apple branch.
 
 The native Capacitor project wraps the **same renderer** used by El.
 The mobile entry point imports the El renderer directly, along
@@ -23,12 +28,25 @@ When Android or iOS delivers a middle click from a pointing device, web links
 use the same platform browser as a tap and links to other local documents open
 a new YHWH tab.
 
-**bin** lists actions. **sh** types on glass. **𐤔** draws on glass, and a flick
-from the center dot starts a gesture directly. **+** saves a named script and
-can teach it a gesture. Mobile runs commands in the app workspace and supports
-pipelines such as `find | grep mp4 | icon`. Files shares desktop navigation
-keys, including Left to fold a directory. Desktop's Big Shell sends commands
-to the tab's Unix shell.
+The Android dock puts **Home**, **Files**, **Notes**, **Search**, and **More**
+along the bottom edge. **More** holds tabs, Locations, and settings. Rarely
+used commands live in **More → Workspace tools**. **Locations** offers storage
+roots and pinned folders, with Downloads, Documents and Camera when accessible.
+In Icons view use **Files actions → Preview size** to set the tile size. Swipe
+across a fitted image to browse the pictures in its folder.
+
+**Notes** opens a dated Markdown note, creates a named note, finds notes by
+name, or opens content search in the chosen folder. Pick a Notes folder to use
+the same location each day. **Note details** in the document header shows the
+outline and searches local Markdown files for backlinks. Mobile pins and the
+Notes folder stay on this installation. El provides its existing Places,
+file finder, and Markdown link tools through the shared workspace.
+
+On Android, **More → Workspace tools → Show shell tools** adds the **bin**, **sh**, **𐤔**, and
+**+** controls and enables the center gesture dot. Mobile runs commands in the
+app workspace and supports pipelines such as `find | grep mp4 | icon`. Files
+shares desktop navigation keys, including Left to fold a directory. Desktop's
+Big Shell sends commands to the tab's Unix shell.
 
 ## Feature inheritance is required
 
@@ -76,9 +94,9 @@ On NixOS the build can supply its JDK and SDK from `shell.nix` when no SDK
 environment variable is set.
 
 The APK is written to `var/tmp/yhwh/mobile/yhwh-debug.apk`. If adb reports a
-signature mismatch, `make android-run` installs and opens YHWH Dev beside the
+signature mismatch, `make android-run` installs and opens Androgen Dev beside the
 existing app. The original app keeps its workspace. Set
-`YHWH_ANDROID_SIDE_BY_SIDE=1` to build YHWH Dev directly and
+`YHWH_ANDROID_SIDE_BY_SIDE=1` to build Androgen Dev directly and
 `ANDROID_SERIAL=SERIAL` to choose a device. The host command
 `yhwh-adam --device` installs the previously built APK.
 
@@ -89,14 +107,15 @@ The target uses the parent Root Enterprise checkout when available and clones
 it into `src/root-enterprise` in a standalone checkout. Set
 `APK_PUBLISHER_SOURCE` to use a different local checkout.
 
-[YHWH Eve](https://github.com/the-third-mountain/yhwh-eve) uses the same
-portable mobile adapter and lockfile for iOS and iPadOS.
+[Estrogen for iOS and iPadOS](https://github.com/the-third-mountain/yhwh-eve) uses the same
+portable mobile adapter and lockfile.
 
 ## Platform boundary and current parity
 
 | Feature | Android and iOS behavior |
 | --- | --- |
 | Tabs | Drag a grip in the Tabs sheet to the highlighted gap above or below another tab. The list scrolls near its top and bottom edges. Tap the grip for Move up and Move down. Ctrl+1–9 and Alt+1–9 follow the new order when the hardware keyboard delivers those chords. The sheet lists YHWH workspace tabs. Other apps open through the system. Close the selected tab from the tab sheet or with a keyboard shortcut to select its right neighbor. The rightmost tab falls back to its left neighbor. Closing a background tab keeps the selection, and closing the last tab opens Welcome. |
+| Notes and Locations | Both native apps offer a Notes folder, daily notes, recent notes, a Markdown filename finder, note outlines, backlinks, and pinned folders. Android puts Notes in the dock and Locations in the Files header. iOS opens them from Menu. |
 | Editor, syntax, Markdown, formatting, themes | Shared Everforest editor with Live Preview, Source and Reading. The toolbar has Auto highlighting, language overrides, and Why? for explanations. Automatic detection uses filenames and file contents. Tap a link label to edit or choose Open link at cursor to follow it. Extensionless vocabulary notes open in Reading, where a tap follows the link. A folder opened as `/` supplies the root for wiki links. |
 | Commands, tabs, settings, inbox, character copy | Shared UI; native settings and copy overrides persist privately |
 | Workspace history | **Menu → Workspace history** offers undo and redo for workspace changes. The editor toolbar has separate undo and redo for typing. **Back** dismisses a file preview before going back through directory history. |
@@ -107,14 +126,14 @@ portable mobile adapter and lockfile for iOS and iPadOS.
 | YHWH Emails | Local Inbox letters earned by discovery, foreground use, and reading milestones. **YHWH's sources** opens the quotation and any published commentary. Use Mail settings to block the sender. In ιχ, **All emails** previews letters for every YHWH-ness level. [Inbox rules](https://github.com/the-third-mountain/yhwh-el/blob/master/doc/presence.md) |
 | YHWH merch | About YHWH and Settings → Presence use the shared setup guides and keep each storefront URL and checklist on this installation. Signup, dashboards, help, and storefronts open in the platform’s in-app browser sheet. Enter details and verification codes on the provider page. Electron’s embedded provider form filling and TLS IMAP verification need the desktop host. |
 | YHWH needs a house | The reminder at the bottom of Menu opens the shared Google Play walkthrough for registration, verification, app-bundle upload, and publishing. Checklist progress stays on this installation. Links open Google’s pages. |
-| YHWH-ness and upgrade preview | Android with shared access, iOS, and the browser preview default to Genesis and offer Dawkins, Nietzsche, Genesis, and Exodus. Android uses Samuel while shared storage is unavailable. Genesis shows the Wadi el-Hol inscriptions. Exodus preview shows the Sinai ridge with its pillars. Settings → Appearance → Genesis background offers Cuneiform, and Settings → Presence → Genesis inscription reveals the English. 曰 (Yue) is the reversible YHWH Pro preview and calls the reader Josh. Root privileges and the first-root scene use the desktop host. |
+| YHWH-ness and upgrade preview | Android with shared access, iOS, and the browser preview default to Genesis and offer Dawkins, Nietzsche, Genesis, and Exodus. Android uses Samuel while shared storage is unavailable. Androgen uses its garden welcome across all modes. Estrogen retains the historical welcome artwork and the Genesis artwork and inscription settings. 曰 (Yue) is the reversible YHWH Pro preview and calls the reader Josh. Root privileges and the first-root scene use the desktop host. |
 | YHWH songs | Open **YHWH songs** next to the player and tap a song in the main pane. The player supports play, pause, seek, repeat all, repeat one, and shuffle. **Stop YHWH songs** is in Commands. Drag the left grip to resize the seek bar. The OS manages background audio. Put MP3s in `YHWH Songs` at the app’s file root and name them after their [catalog IDs](https://github.com/the-third-mountain/yhwh-el/blob/master/etc/default/songs.json), such as `genesis.mp3` or `chandelier.mp3`. The video button opens YouTube songs in the browser sheet. **Astounding** is bundled for offline playback and its video opens in the main pane. Its recurring Genesis letter opens the same viewer. |
 | Getting Root and LD / LM | Shared illustrated local Inbox letters. Genesis and Exodus can open the pitch in About YHWH and copy the example. Running its commands requires a Unix host with Lord installed. |
 | 曰 night letters | Shared ordered inbox sequence, local 22:00–06:00 delivery during use, five-minute spacing and a Wiktionary link opened by the native browser |
 | `seedis` midnight letter | Shared local 00:00 delivery, To/CC/BCC, editable Markdown, footnote and bundled offline attachment; requires the visible app, with no late catch-up or OS background service |
 | Abe’s profile-picture letters | Arrive on earned milestones in Genesis. Select Genesis in **Inbox → All emails** in ιχ to preview the letters with their offline attachments. |
 | Chapter/verse navigation and commentary | Shared UI and model, bundled offline library, persistent private edits |
-| Files, folders, move, rename, copy, autosave, explicit save, conflicts | Tap a file to open it. On Android, tap a folder to enter it and use the file toolbar to switch views. On iOS, tap a folder once to unfold it and again to enter. **File type icons** and **Thumbnails** are independent Files settings. Mobile classifies files by name and content. Native image thumbnails use the device media adapter, and browser previews load thumbnails up to 4 MiB. Hold a file or folder for 450 ms to drag it onto a destination, or use the Move to folder picker. The native Filesystem adapter retains UTF-8 and newlines and detects same-timestamp content changes. |
+| Files, folders, move, rename, copy, autosave, explicit save, conflicts | Tap a file to open it. On Android, tap a folder to enter it and use the file toolbar to switch views. On iOS, tap a folder once to unfold it and again to enter. **File type icons** and **Thumbnails** are independent Files settings. Mobile classifies files by name and content. Android shows bounded native thumbnails for images and supported videos by default. iOS uses the device media adapter for image thumbnails, and browser previews load images up to 4 MiB. Hold a file or folder for 450 ms to drag it onto a destination, or use the Move to folder picker. The native Filesystem adapter retains UTF-8 and newlines and detects same-timestamp content changes. |
 | Trash | Moves into the hidden `.Trash` at the root of the file's storage location. Enable hidden files to recover. |
 | `grep` and `sed` | From the menu, search accessible paths or file contents with bundled PCRE2 and `find` filters. The device scanner skips individual files above 4 MiB, and timestamp filters depend on metadata the storage provider supplies. To bulk rename, use **Select in Files**, mark items, and review the before and after names in **sed** before tapping **Rename**. |
 | Import / export / share | System file picker imports copies; native share sheet exports saved files; browser preview downloads |
@@ -131,7 +150,7 @@ portable mobile adapter and lockfile for iOS and iPadOS.
 | Terminal and shell settings | Terminal links to sh and Places. Use Shell actions in Settings to open Unix lessons and try their commands. Account login shells, `chsh`, and host startup files require a Unix host. |
 | Installation prefix and diagnostics | Settings → Advanced shows the Unix host requirement. Android and iOS install via their native packages. Host `PREFIX`, `make install`, and the graphical launcher log require a Unix host outside the mobile sandbox. |
 | Shared folders | Android uses the system grant for primary shared storage. iOS uses the Files picker for locally available folders from storage providers. Synchronization follows the chosen provider. |
-| sh and gestures | The bottom bar is **bin sh 𐤔 +**. Actions in `~/bin` can run from either input. `chroot` sets the current tab’s folder root. |
+| sh and gestures | Android exposes **bin sh 𐤔 +** through **More → Workspace tools → Show shell tools**. iOS keeps these controls in the bottom bar. Actions in `~/bin` can run from either input. `chroot` sets the current tab’s folder root. |
 | Shell directories and prefix | Shared `~`, `@`, and `/` shortcuts. `@` is the tab’s working bookmark. `~` opens shared storage on Android when granted, or local documents on iOS and in the Android fallback. sh supports `cwat`, `cd @`, and editing files under `--prefix`, including `/.yhwh/etc/profile`. Shell aliases, saved actions, and folder-menu actions stay in app files. Host startup files, hooks, and native PATH require a Unix host. |
 | Places and names | **New file** creates and opens `Nameless` in the working directory and numbers subsequent copies. **Add name** and **Places** are in the menu. A civilized place has `bin`, `lib`, and `etc`. **Places** enables its `bin` for script lookup on the device. The registry is `/.yhwh/etc/prefixes`. Bash imports and executable permissions require a Unix host. |
 | Unix processes / PTYs | Mobile shell shortcuts open sh. Native PATH discovery, Bash startup, and interactive Codex require a Unix host process. |
@@ -159,7 +178,7 @@ the `/` shortcut opens the previous workspace. If shared storage is unavailable,
 Files starts in the app workspace.
 
 **iPhone and iPad.** `/` and `~` start in YHWH's writable Documents directory,
-visible in Files → On My iPhone/iPad → YHWH. Tap **Open folder…** in Files to
+visible in Files → On My iPhone/iPad → Estrogen. Tap **Open folder…** in Files to
 open a folder in place. Its name appears under `/` and the app remembers the
 grant. Available locations and write access depend on the Files provider.
 

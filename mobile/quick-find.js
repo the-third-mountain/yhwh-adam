@@ -3,6 +3,7 @@ import './quick-find.css';
 
 const recentKey = 'yhwh:android:recent-files';
 const resultLimit = 30;
+export const isNote = path => /\.(?:md|markdown)$/i.test(path);
 const entryLimit = 5000;
 const folderLimit = 320;
 const basename = path => path.slice(path.lastIndexOf('/') + 1);
@@ -10,7 +11,7 @@ const parent = path => path.slice(0, path.lastIndexOf('/')) || '/';
 const within = (path, folder) => folder === '/' || path === folder || path.startsWith(folder + '/');
 const fold = text => text.normalize('NFKD').replace(/\p{Mark}/gu, '').toLowerCase();
 
-function recents() {
+export function recentMobileFiles() {
   try {
     const saved = JSON.parse(localStorage.getItem(recentKey));
     return Array.isArray(saved) ? saved.filter(path => typeof path === 'string' && path.startsWith('/')).slice(0, 12) : [];
@@ -19,7 +20,7 @@ function recents() {
 
 export function rememberQuickFile(file) {
   if (!file?.path?.startsWith('/')) return;
-  try { localStorage.setItem(recentKey, JSON.stringify([file.path, ...recents().filter(path => path !== file.path)].slice(0, 12))); }
+  try { localStorage.setItem(recentKey, JSON.stringify([file.path, ...recentMobileFiles().filter(path => path !== file.path)].slice(0, 12))); }
   catch { /* The open tabs remain available when storage is disabled. */ }
 }
 
@@ -49,13 +50,13 @@ function matching(entries, query, cwd) {
     || a.entry.path.localeCompare(b.entry.path)).slice(0, resultLimit).map(({ entry }) => entry);
 }
 
-export function showQuickFind({ app, sheet, storage, query = '', onChoose }) {
+export function showQuickFind({ app, sheet, storage, query = '', onChoose, notesOnly = false, directory }) {
   const tab = app.active();
   if (!tab) return;
-  const cwd = tab.cwd;
+  const cwd = directory || tab.cwd;
   const root = tab.worldRoot || storage.mountRoot(cwd);
   const showHidden = tab.config.values.show_hidden === 'true';
-  const title = onChoose ? 'Link to a file' : 'Find a file';
+  const title = notesOnly ? 'Find a note' : onChoose ? 'Link to a file' : 'Find a file';
   const dialog = sheet(title);
   const content = dialog.querySelector('.mobile-sheet-content');
   content.classList.add('mobile-quick-find');
@@ -73,7 +74,7 @@ export function showQuickFind({ app, sheet, storage, query = '', onChoose }) {
 
   let scope = cwd, index, shown = [];
   const canShow = (path, base) => showHidden || !path.slice(base.length).split('/').some(part => part.startsWith('.'));
-  const recentPaths = [...new Set([tab.file?.path, ...recents(), ...app.tabs.map(item => item.file?.path)].filter(Boolean))];
+  const recentPaths = [...new Set([tab.file?.path, ...recentMobileFiles(), ...app.tabs.map(item => item.file?.path)].filter(Boolean))];
 
   function choose(entry) {
     if (!live() || !entry) return;
@@ -81,7 +82,9 @@ export function showQuickFind({ app, sheet, storage, query = '', onChoose }) {
     Promise.resolve().then(() => {
       if (onChoose) return onChoose(entry.path);
       if (entry.directory) return app.showFilesAt(entry.path);
-      return app.openFile(entry.path, tab, { keepDirectory: true });
+      const outside = tab.worldRoot && !within(entry.path, tab.worldRoot);
+      const separate = outside || (tab.dirty && tab.file?.path !== entry.path);
+      return app.openFile(entry.path, tab, { keepDirectory: !outside, newTab: Boolean(separate) });
     }).catch(error => app.notice(error.message));
   }
 
@@ -102,7 +105,8 @@ export function showQuickFind({ app, sheet, storage, query = '', onChoose }) {
   function render(current) {
     if (!live() || current !== index) return;
     const value = input.value.trim();
-    const entries = [...current.entries.values()].filter(entry => !onChoose || !entry.directory);
+    const entries = [...current.entries.values()].filter(entry =>
+      notesOnly ? !entry.directory && isNote(entry.path) : !onChoose || !entry.directory);
     const nearby = value ? [] : entries.filter(entry => parent(entry.path) === current.scope)
       .sort((a, b) => Number(b.directory) - Number(a.directory) || a.name.localeCompare(b.name, undefined, { numeric: true }));
     shown = value ? matching(entries, value, cwd)
@@ -158,7 +162,7 @@ export function showQuickFind({ app, sheet, storage, query = '', onChoose }) {
       if (!current.started) current.complete = true;
       render(current);
     });
-    void Promise.all(recentPaths.filter(path => within(path, scope) && canShow(path, scope)).map(async path => {
+    void Promise.all(recentPaths.filter(path => within(path, scope) && canShow(path, scope) && (!notesOnly || isNote(path))).map(async path => {
       const entry = { name: basename(path), path, directory: false };
       return (await storage.stat(path).catch(() => null))?.directory === false ? entry : null;
     })).then(entries => { current.recent = entries.filter(Boolean); render(current); });

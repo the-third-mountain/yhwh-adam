@@ -16,8 +16,15 @@ import { createStorage } from './storage.mjs';
 import { createMobileBridge } from './bridge.mjs';
 import { installMobile, pickPath } from './mobile.js';
 import './mobile.css';
+import './garden.css';
 
 const platform = Capacitor.getPlatform();
+const phone = Math.min(screen.width, screen.height) < 600;
+const compact = platform === 'android' || (platform === 'ios' && phone)
+  || (platform === 'web' && new URLSearchParams(location.search).get('layout') === 'compact');
+const androidLayout = platform === 'android' || (platform === 'web' && compact);
+if (androidLayout) document.body.classList.add('androgen');
+
 const workspaceViewer = platform === 'android' ? registerPlugin('WorkspaceViewer') : undefined;
 const folders = platform === 'ios' ? registerPlugin('WorkspaceFolders') : undefined;
 const storage = createStorage(platform, { android: workspaceViewer, folders });
@@ -38,11 +45,23 @@ async function circus() {
   if (!encoded || encoded.length > 4_000_000 || !/^[a-z\d+/]+={0,2}$/i.test(encoded)) throw new Error('The cartoon could not be displayed.');
   return withCartoon(pair, encoded);
 }
+const workspaceWords = androidLayout ? {
+  ...words,
+  letterExodusLettersFromTheMine: words.letterExodusLettersFromTheMine.replace(
+    'The Wadi el-Hol tracings and the drawings from Serabit el-Khadim are two places to look.',
+    'The drawings from Serabit el-Khadim are a place to look.',
+  ),
+} : words;
 window.yhwh = createMobileBridge({
-  platform, storage, defaults, words, verses,
+  platform, storage, defaults: androidLayout ? { ...defaults, thumbnails: 'true' } : defaults,
+  words: workspaceWords, verses,
   fanMail, bookLists: { sinai: sinaiBooks, horeb: horebBooks },
   circus: Capacitor.isNativePlatform() ? circus : undefined,
   prepareMedia: folders ? async path => Capacitor.convertFileSrc(await storage.uri(path)) : undefined,
+  prepareThumbnail: workspaceViewer ? async (path, kind) => {
+    const result = await workspaceViewer.thumbnail({ uri: await storage.uri(path), kind });
+    return result?.url;
+  } : undefined,
   songMediaURL: Capacitor.isNativePlatform() ? path => Capacitor.convertFileSrc(storage.mediaURI(path)) : undefined,
   builtinPlugins: [{ directory: 'hello-world', source: await (await fetch('./hello-world.js')).text() }],
   clipboard: string => Clipboard.write({ string }),
@@ -74,15 +93,15 @@ if (Capacitor.isNativePlatform()) {
   };
 }
 document.body.classList.add('is-mobile');
-const phone = Math.min(screen.width, screen.height) < 600;
-const compact = platform === 'android' || (platform === 'ios' && phone)
-  || (platform === 'web' && new URLSearchParams(location.search).get('layout') === 'compact');
-const androidLayout = platform === 'android' || (platform === 'web' && compact);
 window.addEventListener('yhwh:ready', () => {
   const app = window.YHWH;
   const refreshFiles = installMobile(app, storage, { compact, androidLayout });
   if (Capacitor.isNativePlatform()) {
-    App.addListener('backButton', () => app.run('mobile-back')).catch(error => app.notice(error.message));
+    App.addListener('backButton', async () => {
+      try {
+        if (await app.run('mobile-back') === 'minimize') await App.minimizeApp();
+      } catch (error) { app.notice(error.message); }
+    }).catch(error => app.notice(error.message));
     App.addListener('appStateChange', ({ isActive }) => {
       app.setMailForeground(isActive);
       if (isActive) refreshFiles().catch(error => app.notice(error.message));

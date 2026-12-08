@@ -14,7 +14,7 @@ async function build(directory) {
     YHWH_BUILTIN_KEYS: JSON.stringify(keys.map(({ filename, ...binding }) => binding)),
     YHWH_BUILTIN_FOLDER_ACTIONS: JSON.stringify(Object.fromEntries(actions)),
   }, entryPoints: { mobile: 'src/yhwh-mobile/src/entry.js', 'grep-worker': 'src/yhwh-mobile/src/grep-worker.mjs' }, bundle: true, splitting: true,
-    format: 'esm', outdir: ui, write: false, sourcemap: true, target: ['chrome110', 'safari16'], metafile: true, loader: { '.md': 'text', '.png': 'file', '.jpg': 'file', '.ttf': 'file' } });
+    format: 'esm', outdir: ui, write: false, sourcemap: true, target: ['chrome110', 'safari16'], metafile: true, loader: { '.md': 'text', '.png': 'file', '.jpg': 'file', '.webp': 'file', '.ttf': 'file' } });
   for (const file of result.outputFiles) {
     const stagedFile = path.join(directory, path.relative(ui, file.path));
     await fs.mkdir(path.dirname(stagedFile), { recursive: true });

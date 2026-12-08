@@ -20,6 +20,10 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.io.File;
 import java.io.IOException;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 @CapacitorPlugin(name = "WorkspaceViewer", permissions = {
     @Permission(alias = "legacyStorage", strings = {
@@ -27,6 +31,15 @@ import java.io.IOException;
     })
 })
 public class WorkspaceViewerPlugin extends Plugin {
+    private final ThreadPoolExecutor thumbnails = new ThreadPoolExecutor(
+        2, 2, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(16));
+
+    @Override
+    protected void handleOnDestroy() {
+        thumbnails.shutdownNow();
+        super.handleOnDestroy();
+    }
+
     private boolean hasSharedAccess() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
             ? Environment.isExternalStorageManager()
@@ -78,17 +91,9 @@ public class WorkspaceViewerPlugin extends Plugin {
 
     @PluginMethod
     public void open(PluginCall call) {
-        Uri uri = Uri.parse(call.getString("uri", ""));
-        if (!"file".equals(uri.getScheme()) || uri.getPath() == null) {
-            call.reject("Choose a saved workspace file.");
-            return;
-        }
-
         try {
-            File file = new File(uri.getPath()).getCanonicalFile();
-            File legacyRoot = new File(getContext().getFilesDir(), "YHWH");
-            boolean shared = hasSharedAccess() && inside(file, Environment.getExternalStorageDirectory());
-            if (!file.isFile() || (!shared && !inside(file, legacyRoot) && !inside(file, getContext().getExternalFilesDir(null)))) {
+            File file = workspaceFile(Uri.parse(call.getString("uri", "")));
+            if (file == null) {
                 call.reject("Choose a saved workspace file.");
                 return;
             }
@@ -103,6 +108,45 @@ public class WorkspaceViewerPlugin extends Plugin {
         } catch (IOException | IllegalArgumentException | SecurityException error) {
             call.reject("Android could not open this workspace file.", error);
         }
+    }
+
+    @PluginMethod
+    public void thumbnail(PluginCall call) {
+        String kind = call.getString("kind", "");
+        boolean video = "video".equals(kind);
+        if (!video && !"image".equals(kind)) {
+            call.resolve();
+            return;
+        }
+        Uri uri = Uri.parse(call.getString("uri", ""));
+        try {
+            thumbnails.execute(() -> {
+                String url = null;
+                try {
+                    File file = workspaceFile(uri);
+                    if (file != null) url = WorkspaceThumbnail.read(file, video);
+                } catch (IOException | RuntimeException unavailable) {
+                    // The shared files view uses its stock icon if a preview cannot be decoded.
+                }
+                String preview = url;
+                getBridge().executeOnMainThread(() -> {
+                    if (thumbnails.isShutdown()) return;
+                    if (preview == null) call.resolve();
+                    else call.resolve(new JSObject().put("url", preview));
+                });
+            });
+        } catch (RejectedExecutionException busy) {
+            call.resolve();
+        }
+    }
+
+    private File workspaceFile(Uri uri) throws IOException {
+        if (!"file".equals(uri.getScheme()) || uri.getPath() == null) return null;
+        File file = new File(uri.getPath()).getCanonicalFile();
+        File legacyRoot = new File(getContext().getFilesDir(), "YHWH");
+        boolean shared = hasSharedAccess() && inside(file, Environment.getExternalStorageDirectory());
+        return file.isFile() && (shared || inside(file, legacyRoot)
+            || inside(file, getContext().getExternalFilesDir(null))) ? file : null;
     }
 
     private boolean inside(File file, File directory) throws IOException {
