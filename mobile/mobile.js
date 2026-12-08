@@ -62,7 +62,7 @@ export function pickPath(storage, kind, cwd = HOME, name = '') {
   });
 }
 
-export function installMobile(app, storage) {
+export function installMobile(app, storage, { compact = false } = {}) {
   const body = document.body;
   for (const id of ['be-root', 'be-yhwh']) app.commands.delete(id);
   const closeDrawer = () => { if (app.active()?.showFiles) app.run('toggle-files'); };
@@ -142,18 +142,54 @@ export function installMobile(app, storage) {
   toolbar.onpointerdown = event => { if (!languageControls.contains(event.target)) event.preventDefault(); };
   body.append(toolbar, nav);
   const backdrop = document.createElement('button'); backdrop.id = 'mobile-drawer-backdrop'; backdrop.setAttribute('aria-label', 'Close file drawer'); backdrop.onclick = closeDrawer; body.append(backdrop);
+  let editTools;
+  if (compact) {
+    body.classList.add('compact-mobile');
+    const titlebar = body.querySelector('.titlebar');
+    const presence = document.createElement('dialog');
+    presence.id = 'mobile-presence';
+    presence.setAttribute('aria-label', 'YHWH controls');
+    presence.innerHTML = '<header class="mobile-presence-heading"><h2>YHWH</h2><button type="button" aria-label="Close YHWH controls">×</button></header>';
+    presence.querySelector('button').onclick = () => presence.close();
+    presence.append(titlebar);
+    body.append(presence);
+    titlebar.addEventListener('click', event => {
+      const command = event.target.closest('button[data-command]')?.dataset.command;
+      if (command && command !== 'play-mode-song') presence.close();
+    });
+    command('mobile-presence', 'YHWH controls', () => showWorkspaceDialog(presence));
+
+    const documentToolbar = document.querySelector('#document > .document-toolbar');
+    const titleRow = document.querySelector('#title-row');
+    documentToolbar.prepend(titleRow);
+    editTools = document.createElement('button');
+    editTools.type = 'button';
+    editTools.className = 'mobile-edit-tools';
+    editTools.textContent = 'Aa';
+    editTools.setAttribute('aria-label', 'Editing tools');
+    editTools.setAttribute('aria-controls', toolbar.id);
+    editTools.onclick = () => {
+      body.classList.toggle('mobile-tools-open');
+      sync();
+    };
+    documentToolbar.querySelector('#view-mode').before(editTools);
+  }
   const sync = () => {
     document.querySelector('#mobile-tab-count').textContent = app.tabs.length;
     const visible = !document.querySelector('#navigation-area').hidden;
     backdrop.hidden = !visible; nav.querySelector('[data-command="toggle-files"]').setAttribute('aria-expanded', String(visible));
     const tab = app.active();
     const reading = tab?.file?.mode === 'reading';
-    toolbar.hidden = !tab?.editor || tab.focusView !== 'document';
+    toolbar.hidden = !tab?.editor || tab.focusView !== 'document' || compact && reading;
+    if (editTools) {
+      editTools.hidden = toolbar.hidden || reading;
+      editTools.setAttribute('aria-expanded', String(body.classList.contains('mobile-tools-open') || body.classList.contains('keyboard-open')));
+    }
     for (const button of toolbar.querySelectorAll('.mobile-editor-tools > button')) button.hidden = reading && button.dataset.command !== 'choose-view-mode';
   };
   new MutationObserver(sync).observe(document.querySelector('#navigation-area'), { attributes: true, attributeFilter: ['hidden'] });
   for (const event of ['focus', 'tab', 'close', 'navigate', 'change', 'save', 'view']) app.on(event, sync);
-  app.on('open', () => { closeDrawer(); closeSheets(); sync(); });
+  app.on('open', () => { body.classList.remove('mobile-tools-open'); closeDrawer(); closeSheets(); sync(); });
   let start;
   body.addEventListener('touchstart', event => {
     const touch = event.touches[0];
@@ -270,7 +306,8 @@ export function installMobile(app, storage) {
     const locations = android ? [[sharedLabel(), 'mobile-shared-storage'], ['App files', 'mobile-app-files']]
       : ios ? [['Open folder…', 'mobile-open-folder']] : [];
     const leave = app.active().worldRoot ? [['Leave folder root', 'leave-world']] : [];
-    menu('YHWH', [...locations, ['grep · Search files', 'grep'], ['sed · Rename files', 'sed'], ['Places', 'places'], ['Add name', 'add-name'], ['Eternal', 'eternal'], ['Shell directories (~ . @ /)', 'shell-directory-help'], ...leave, ['Commands', 'palette'], ['Settings', 'settings'], ['Help and shortcuts', 'help'], ['Hotkeys', 'hotkeys'], ['In the margins', 'margins'], ['Inbox', 'inbox'], ['Import files…', 'mobile-import'], ['Export or share file…', 'mobile-share'], ['Files and backups', 'mobile-guide']]).append(merchShortcut, houseReminder);
+    const presence = compact ? [['YHWH controls', 'mobile-presence']] : [];
+    menu('YHWH', [...locations, ...presence, ['grep · Search files', 'grep'], ['sed · Rename files', 'sed'], ['Places', 'places'], ['Add name', 'add-name'], ['Eternal', 'eternal'], ['Shell directories (~ . @ /)', 'shell-directory-help'], ...leave, ['Commands', 'palette'], ['Settings', 'settings'], ['Help and shortcuts', 'help'], ['Hotkeys', 'hotkeys'], ['In the margins', 'margins'], ['Inbox', 'inbox'], ['Import files…', 'mobile-import'], ['Export or share file…', 'mobile-share'], ['Files and backups', 'mobile-guide']]).append(merchShortcut, houseReminder);
   });
   command('mobile-guide', 'Mobile files and backups', () => {
     const location = android

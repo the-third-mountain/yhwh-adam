@@ -244,3 +244,63 @@ body.is-mobile {
   width: 44px; min-height: 44px; padding: 0; margin-inline-start: -10px;
 }
 .is-mobile .file-row :is(.file-icon, [data-row-menu]):hover { color: var(--purple); }
+
+.compact-mobile {
+  --mobile-nav-height: 50px;
+}
+.compact-mobile #mobile-nav {
+  padding-block: 2px calc(2px + env(safe-area-inset-bottom));
+}
+.compact-mobile #mobile-nav button { gap: 0; padding-block: 0; }
+.compact-mobile #mobile-nav .mobile-nav-icon { height: 22px; }
+.compact-mobile #document .document-toolbar { gap: 4px; padding-inline: 12px 4px; }
+.compact-mobile #document .document-toolbar #title-row {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  padding: 0;
+}
+.compact-mobile #file-title {
+  border: 0;
+  padding: 9px 0;
+  font-size: 1rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.compact-mobile #title-row button[data-command='save'],
+.compact-mobile .document-toolbar:has(#title-row:not([hidden])) #document-path,
+.compact-mobile .document-toolbar:has(#title-row:not([hidden])) [data-command='reload-file'] {
+  display: none;
+}
+.compact-mobile .document-toolbar button { min-width: 44px; padding-inline: 6px; }
+.compact-mobile .mobile-edit-tools { color: var(--text-muted); }
+.compact-mobile .mobile-edit-tools[aria-expanded='true'] { background: var(--write-match); color: var(--write-link); }
+.compact-mobile:not(.keyboard-open):not(.mobile-tools-open) #mobile-editor-toolbar {
+  display: none;
+}
+.compact-mobile #toast { bottom: calc(64px + env(safe-area-inset-bottom)); }
+#mobile-presence {
+  background: var(--sidebar);
+  color: var(--text);
+  width: min(480px, calc(var(--mobile-layout-width) - 24px));
+  padding: 16px;
+}
+.mobile-presence-heading { display: flex; align-items: center; justify-content: space-between; }
+.mobile-presence-heading h2 { margin: 0; font-size: 1.15rem; }
+#mobile-presence .titlebar {
+  min-height: 44px;
+  height: auto;
+  padding: 0;
+  flex-wrap: wrap;
+  border: 0;
+}
+#mobile-presence .personality {
+  order: 1;
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  min-height: 44px;
+  border-top: 1px solid var(--write-line);
+}
+#mobile-presence .energy-meter { flex-direction: row; width: auto; }
+#mobile-presence .energy-meter #energy { width: clamp(54px, 18vw, 128px); }

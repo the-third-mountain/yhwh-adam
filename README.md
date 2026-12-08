@@ -12,6 +12,11 @@ file drawer with edge-swipe navigation, bottom navigation, create/find-note
 sheet, tab counter and switcher, ribbon actions in a menu, and an editing
 toolbar above the keyboard. Tablets retain a wider layout and visible tab strip.
 Safe areas, portrait/landscape layouts and keyboard viewport changes are handled.
+Android uses one document header with the editable filename, view mode and
+file actions. Editing tools open with the keyboard or the **Aa** button.
+The bottom **Menu → YHWH controls** sheet holds the mode, music and profile
+controls. The browser workspace can preview this layout with `?layout=compact`.
+
 When Android or iOS delivers a middle click from a pointing device, web links
 use the same platform browser as a tap and links to other local documents open
 a new YHWH tab.

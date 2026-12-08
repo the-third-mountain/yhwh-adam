@@ -74,9 +74,10 @@ if (Capacitor.isNativePlatform()) {
   };
 }
 document.body.classList.add('is-mobile');
+const compact = platform === 'android' || (platform === 'web' && new URLSearchParams(location.search).get('layout') === 'compact');
 window.addEventListener('yhwh:ready', () => {
   const app = window.YHWH;
-  const refreshFiles = installMobile(app, storage);
+  const refreshFiles = installMobile(app, storage, { compact });
   if (Capacitor.isNativePlatform()) {
     App.addListener('backButton', () => app.run('mobile-back')).catch(error => app.notice(error.message));
     App.addListener('appStateChange', ({ isActive }) => {

@@ -34,6 +34,39 @@ async function main() {
   let browser;
   try {
     browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    const compact = await browser.newContext({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
+    await compact.route(`${url}/**`, serveAsset);
+    const phone = await compact.newPage();
+    await phone.goto(`${url}/?layout=compact`);
+    await phone.waitForFunction(() => window.YHWH?.commands.has('mobile-presence'));
+    await phone.evaluate(async () => {
+      await window.yhwh.call('file:save', '/Notes.md', '# Notes\n\nRoom for the page.\n', null);
+      await window.YHWH.openFile('/Notes.md');
+    });
+    const header = phone.locator('.document-toolbar');
+    const tools = phone.locator('#mobile-editor-toolbar');
+    const toggle = header.getByRole('button', { name: 'Editing tools', exact: true });
+    assert.equal(await header.getByRole('textbox', { name: 'Filename' }).inputValue(), 'Notes.md');
+    assert.equal(await tools.isVisible(), false);
+    await phone.locator('#mobile-nav').waitFor();
+    const body = await phone.locator('body').boundingBox();
+    const writing = await phone.locator('.cm-editor:visible').boundingBox();
+    assert.ok(writing.height >= body.height * 0.8, `editor height ${writing.height} in ${body.height}`);
+    await phone.screenshot({ path: path.join(artifacts, 'android-compact-editor.png') });
+    await toggle.tap();
+    await tools.getByRole('button', { name: 'Save file' }).waitFor();
+    await toggle.tap();
+    await tools.waitFor({ state: 'hidden' });
+    await phone.locator('#mobile-nav').getByRole('button', { name: 'Open menu' }).tap();
+    await phone.getByRole('button', { name: 'YHWH controls', exact: true }).tap();
+    const presence = phone.getByRole('dialog', { name: 'YHWH controls' });
+    await presence.getByRole('slider', { name: 'YHWH-ness' }).waitFor();
+    await presence.getByRole('button', { name: 'Close YHWH controls' }).tap();
+    await phone.setViewportSize({ width: 800, height: 360 });
+    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+    assert.equal(await phone.locator('#tab-strip, .tab-strip').isVisible(), true);
+    await compact.close();
+    console.log('Passed compact Android layout in portrait and landscape.');
     for (const device of [
       { name: 'android-phone', width: 412, height: 915 },
       { name: 'iphone', width: 390, height: 844 },
