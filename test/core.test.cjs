@@ -328,6 +328,17 @@ test('native media viewers stream files and other attachments still delegate', a
   const browser = await fixture(storage, 'web');
   assert.deepEqual((await browser.call('file:read', '/movie.mp4')).bytes, await read('/movie.mp4'));
 });
+test('file metadata uses thumbnail URLs without returning attachment contents', async () => {
+  const { storage, call } = await fixture(undefined, 'web');
+  await storage.write('/picture.svg', new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'));
+  await storage.write('/script', new TextEncoder().encode('#!/bin/bash\nprintf ok\n'));
+  const photo = await call('file:info', '/picture.svg', true);
+  assert.equal(photo.mime, 'image/svg+xml');
+  assert.match(photo.url, /^data:image\/svg\+xml;base64,/);
+  assert.equal(Object.hasOwn(photo, 'bytes'), false);
+  assert.equal((await call('file:info', '/picture.svg', false)).url, undefined);
+  assert.equal((await call('file:info', '/script', false)).language, 'shell');
+});
 test('mobile song playback shuffles available files, keeps the current track and can stop', async t => {
   const { storage, bridge, call } = await fixture();
   let audio, state;

@@ -118,13 +118,21 @@ export function createMobileBridge({
     if (current.worldRoot && !inside(path, current.worldRoot)) path = current.worldRoot;
     const stat = await storage.stat(path);
     if (!stat?.directory) throw new Error('Choose a directory.');
-    const state = await list(id, path); focus(id).cwd = path; return state;
+    const state = await list(id, path);
+    const updated = focus(id);
+    if (updated.cwd !== path) updated.previousCwd = updated.cwd;
+    updated.cwd = path;
+    return { ...state, previousCwd: updated.previousCwd || null };
   }
   async function newFocus(id, directory) {
     if (typeof id !== 'string' || focuses.has(id)) throw new Error('Invalid tab.');
     const current = { cwd: HOME };
     focuses.set(id, current);
-    try { const state = await navigate(id, directory); current.anchor = state.cwd; return { ...state, anchor: current.anchor }; }
+    try {
+      const state = await navigate(id, directory);
+      current.anchor = state.cwd; current.previousCwd = null;
+      return { ...state, previousCwd: null, anchor: current.anchor };
+    }
     catch (error) { focuses.delete(id); throw error; }
   }
   async function writableDirectory(current, directory) {
@@ -147,7 +155,7 @@ export function createMobileBridge({
     await ensureDirectory(normalize('..', path));
     await storage.mkdir(path);
   }
-  async function read(filename) {
+  async function read(filename, metadataOnly = false) {
     const path = normalize(filename), stat = await storage.stat(path);
     if (!stat) throw new Error('ENOENT: file not found.');
     if (stat.directory) throw new Error('Open a regular file.');
@@ -158,13 +166,17 @@ export function createMobileBridge({
       ...type, config: resolved, kind: 'binary' };
     if (type.viewer === 'image' || type.viewer === 'video') {
       result.kind = type.viewer;
+      if (metadataOnly) return result;
       if (platform === 'web' && stat.size <= 64 * 1024 * 1024) result.bytes = await storage.read(path);
       else if (prepareMedia) result.url = await prepareMedia(path);
       return result;
     }
     if (type.external || (type.viewer === 'pdf' && resolved.values.pdf_open === 'external') || stat.size > (type.viewer === 'pdf' ? 64 : 16) * 1024 * 1024) return result;
+    if (metadataOnly && stat.size > 8192) return result;
     const bytes = await storage.read(path);
-    Object.assign(result, fileType(path, bytes, resolved.values, mime(path), rules), { modified: version(stat, bytes) });
+    Object.assign(result, fileType(path, bytes, resolved.values, mime(path), rules));
+    if (metadataOnly) return result;
+    result.modified = version(stat, bytes);
     if (result.viewer === 'pdf') return { ...result, kind: 'pdf', bytes };
     if (bytes.includes(0)) return result;
     try { const content = new TextDecoder('utf-8', { fatal: true }).decode(bytes); return { ...result, kind: 'text', content, newline: content.includes('\r\n') ? '\r\n' : '\n' }; }
@@ -294,6 +306,15 @@ export function createMobileBridge({
     },
     'grep:cancel': grepJobs.cancel,
     'path:stat': async filename => { const path = normalize(filename), stat = await storage.stat(path); if (!stat) throw new Error('ENOENT: path not found.'); return { ...stat, path }; },
+    async 'file:info'(filename, thumbnail) {
+      const { path, name, mime, viewer, language, size } = await read(filename, true);
+      let url;
+      if (thumbnail === true && viewer === 'image') {
+        if (platform !== 'web' && prepareMedia) url = await prepareMedia(path);
+        else if (size <= 4 * 1024 * 1024) url = `data:${mime};base64,${base64(await storage.read(path))}`;
+      }
+      return { name, mime, viewer, language, url };
+    },
     'file:read': read,
     'editor:language-rule': (filename, language, scope) => storage.appendText(ruleFile, languageRuleLine(normalize(filename), language, scope)),
     'editor:language-feedback': feedback => storage.appendText(feedbackFile, languageFeedbackLine({ ...feedback, filename: normalize(feedback.filename) })),

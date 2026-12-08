@@ -137,6 +137,8 @@ export function installMobile(app, storage, { compact = false } = {}) {
   const toolbar = document.createElement('nav'); toolbar.id = 'mobile-editor-toolbar'; toolbar.setAttribute('aria-label', 'Editing tools');
   toolbar.innerHTML = '<div class="mobile-editor-tools"><button data-command="mobile-undo" aria-label="Undo">↶</button><button data-command="mobile-redo" aria-label="Redo">↷</button><button data-command="mobile-bold" aria-label="Bold"><b>B</b></button><button data-command="mobile-link" aria-label="Insert link">[[ ]]</button><button data-command="follow-editor-link" aria-label="Open link at cursor">↗</button><button data-command="choose-view-mode" aria-label="Choose document view">◫</button><button data-command="save" aria-label="Save file">Save</button><button data-command="mobile-hide-keyboard" aria-label="Hide keyboard">⌄</button></div>';
   const languageControls = document.querySelector('#language-controls');
+  const energyControl = document.querySelector('.energy-control');
+  document.querySelector('.personality').append(energyControl);
   toolbar.append(languageControls);
   // Retain the editor selection when tapping the toolbar.
   toolbar.onpointerdown = event => { if (!languageControls.contains(event.target)) event.preventDefault(); };

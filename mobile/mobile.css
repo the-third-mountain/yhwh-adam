@@ -33,10 +33,11 @@ body.is-mobile {
 .is-mobile .titlebar .window-title, .is-mobile .titlebar [data-command="help"] { display: none; }
 .is-mobile .titlebar .brand { margin-right: auto; min-width: 0; }
 .is-mobile .titlebar .brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.is-mobile .titlebar [data-command="inbox"] { flex-shrink: 0; white-space: nowrap; }
+.is-mobile .titlebar #var-button { flex-shrink: 0; white-space: nowrap; }
 .is-mobile .developer-mode { min-width: 44px; min-height: 44px; }
-.is-mobile .personality label { font-size: .75rem; white-space: nowrap; }
-.is-mobile .personality #energy { width: clamp(52px, 18vw, 152px); }
+.is-mobile #energy-button { min-width: 44px; }
+.is-mobile #energy { height: 28px; }
+.is-mobile #energy-popover { inset: min(var(--level-top, 54px), calc(100dvh - 96px)) var(--level-right, 8px) auto auto; }
 .is-mobile .edition-glyph { min-width: 44px; }
 @media (max-width: 700px) {
   .is-mobile .titlebar { flex-wrap: wrap; height: auto; min-height: 52px; row-gap: 0; }
@@ -46,14 +47,11 @@ body.is-mobile {
     width: 100%;
     border-top: 1px solid var(--write-line);
   }
-  .is-mobile .personality #energy { width: clamp(52px, 17vw, 120px); }
   .is-mobile .mode-song-player { flex: 1; justify-content: flex-end; }
   .is-mobile #mode-song-position { width: min(18vw, 154px); height: 44px; }
 }
 @media (max-width: 480px) {
   .is-mobile .titlebar { column-gap: 5px; padding-inline: 8px; }
-  .is-mobile .energy-meter { flex-direction: column; gap: 5px; inline-size: clamp(68px, 19vw, 89px); }
-  .is-mobile .energy-meter #energy { width: 100%; margin: 0; }
   .is-mobile #mode-name { inline-size: clamp(68px, 19vw, 6.5em); }
   .is-mobile .mode-song-player, .is-mobile .mode-song-controls { gap: 2px; }
 }
@@ -302,5 +300,3 @@ body.is-mobile {
   min-height: 44px;
   border-top: 1px solid var(--write-line);
 }
-#mobile-presence .energy-meter { flex-direction: row; width: auto; }
-#mobile-presence .energy-meter #energy { width: clamp(54px, 18vw, 128px); }

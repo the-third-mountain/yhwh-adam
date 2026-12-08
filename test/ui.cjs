@@ -60,6 +60,7 @@ async function main() {
     await phone.locator('#mobile-nav').getByRole('button', { name: 'Open menu' }).tap();
     await phone.getByRole('button', { name: 'YHWH controls', exact: true }).tap();
     const presence = phone.getByRole('dialog', { name: 'YHWH controls' });
+    await presence.getByRole('button', { name: 'Adjust YHWH-ness' }).tap();
     await presence.getByRole('slider', { name: 'YHWH-ness' }).waitFor();
     await presence.getByRole('button', { name: 'Close YHWH controls' }).tap();
     await phone.setViewportSize({ width: 800, height: 360 });
@@ -138,10 +139,16 @@ async function main() {
       await page.keyboard.press('Alt+BracketLeft');
       await page.locator('#inbox-view').waitFor({ state: 'hidden' });
       const play = page.locator('#mode-song');
-      assert.ok((await play.boundingBox()).x < (await page.locator('label[for="energy"]').boundingBox()).x);
+      assert.ok((await play.boundingBox()).x < (await page.locator('#energy-button').boundingBox()).x);
+      await page.getByRole('button', { name: '/var', exact: true }).tap();
+      await page.getByRole('button', { name: '/var/run', exact: true }).tap();
+      const lamb = page.locator('#dialog').filter({ has: page.getByRole('heading', { name: 'On the Lamb', exact: true }) });
+      await lamb.getByRole('button', { name: /Scene 1.*Welcome back/ }).waitFor();
+      assert.equal(await lamb.locator('[data-url]').count(), 9);
+      await lamb.getByRole('button', { name: 'Close dialog' }).tap();
       await page.getByRole('button', { name: 'Play Genesis YHWH song' }).tap();
       await page.getByRole('status').filter({ hasText: 'Add /YHWH Songs/genesis.mp3' }).waitFor();
-      const playlistButton = page.getByRole('button', { name: 'YHWH songs', exact: true });
+      const playlistButton = page.getByRole('button', { name: '/media', exact: true });
       await playlistButton.tap();
       await page.locator('#center-panels').getByRole('list', { name: 'Playlist' }).getByRole('button', { name: 'Astounding' }).tap();
       await page.waitForFunction(() => document.querySelector('#center-panels video[aria-label=Astounding]')?.duration > 120);
