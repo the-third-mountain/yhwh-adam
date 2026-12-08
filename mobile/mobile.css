@@ -362,6 +362,7 @@ body.android-mobile {
 .android-mobile #document:has(.document-content:not([hidden]) > .welcome) > .document-toolbar { display: none; }
 .android-mobile #document .document-toolbar button { min-height: var(--android-hit); min-width: var(--android-hit); }
 .android-mobile #document .document-toolbar #file-title {
+  min-height: var(--android-hit);
   font-size: 1.02rem;
   font-weight: 650;
   letter-spacing: -.015em;
@@ -391,6 +392,18 @@ body.android-mobile {
   font-size: 1.2rem;
   line-height: 1;
 }
+.android-mobile #document .document-toolbar #circus-toggle[hidden] { display: none !important; }
+.android-mobile:has(#document:not([hidden]) .document-content[data-filename]:not([hidden])) #initial-dot { display: none; }
+.android-mobile .document-content[data-language='markdown'][data-mode='live'] {
+  --write-active: color-mix(in srgb, var(--write-ink) 3%, transparent);
+  --ld-h1: var(--write-ink);
+  --ld-h2: color-mix(in srgb, var(--write-aqua) 60%, var(--write-ink));
+  --ld-h3: color-mix(in srgb, var(--write-yellow) 55%, var(--write-ink));
+  --ld-h4: var(--write-green);
+  --ld-h5: var(--write-ink);
+  --ld-h6: var(--write-muted);
+}
+.android-mobile .document-content[data-mode='live'] .cm-line.live-heading { font-weight: 550; }
 .android-mobile .welcome {
   padding-inline: clamp(22px, 6vw, 44px);
   padding-block-start: clamp(22px, 6vh, 68px);
@@ -755,6 +768,7 @@ body.android-mobile {
   .android-mobile #mobile-nav { padding-block: 2px calc(2px + var(--android-safe-bottom)); }
   .android-mobile #documents .welcome { padding-block-start: 12px; }
   .android-mobile #files > .file-parent-row { display: none; }
+  .android-mobile.keyboard-open #files:has(#file-filter:focus) > :is(#android-file-tools, .android-file-path, .mobile-storage-action) { display: none; }
   .android-mobile #mobile-dialog:not(.initial-pane-dialog) { inset: auto 0 0; margin-block: 0; }
   .android-mobile.keyboard-open .tab-strip { display: none; }
 }
