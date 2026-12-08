@@ -442,7 +442,7 @@ async function main() {
       await page.locator('#initial-dialog .initial-output', { hasText: '/' }).waitFor();
       await practice.fill('');
       await page.locator('#initial-dialog [data-close]').tap();
-      await require('../../test/initial-ui.cjs')(page, deviceArtifacts);
+      await require('./initial-ui.cjs')(page, deviceArtifacts);
       await page.evaluate(() => window.YHWH.run('settings'));
       await settingsDialog.locator('[data-category=eternal]').click();
       await settingsDialog.getByRole('button', { name: 'Open Eternal', exact: true }).click();

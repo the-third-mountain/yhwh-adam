@@ -47,7 +47,7 @@ link(path.join(el, 'src/lib'), 'src/lib', 'dir');
 link(path.join(el, 'src/yhwh-default'), 'src/yhwh-default', 'dir');
 link(path.join(el, 'src/test'), 'src/test', 'dir');
 link(path.join(adam, 'mobile'), 'src/yhwh-mobile/src', 'dir');
-for (const file of ['core.test.cjs', 'ui.cjs']) {
+for (const file of ['core.test.cjs', 'ui.cjs', 'initial-ui.cjs']) {
   link(path.join(adam, 'test', file), 'src/yhwh-mobile/test/' + file, 'file');
 }
 link(dependencies, 'src/node_modules', 'dir');
@@ -88,4 +88,14 @@ for (const name of ['android', 'ios']) delete config[name].buildOptions;
 if (platform === 'ios') delete nativeConfig.packageClassList;
 if (!isDeepStrictEqual(nativeConfig, config)) {
   throw new Error(`Capacitor did not copy the current ${platform} configuration`);
+}
+
+if (platform === 'ios' && mode === 'sync') {
+  const manifest = path.join(project, 'ios/App/CapApp-SPM/Package.swift');
+  const folder = path.dirname(manifest);
+  const checkoutPath = path.relative(folder, dependencies);
+  const portablePath = path.relative(folder, path.join(project, 'node_modules'));
+  const original = fs.readFileSync(manifest, 'utf8');
+  const normalized = original.replaceAll('path: "' + checkoutPath + '/', 'path: "' + portablePath + '/');
+  if (normalized !== original) fs.writeFileSync(manifest, normalized);
 }
