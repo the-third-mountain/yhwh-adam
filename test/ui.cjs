@@ -237,7 +237,7 @@ async function main() {
       const bookmark = page.getByRole('button', { name: 'Go to working bookmark', exact: true });
       const directoryActions = page.getByRole('button', { name: 'Directory actions', exact: true });
       assert.equal(await bookmark.locator('span').textContent(), '@');
-      assert.equal(await bookmark.locator('small').textContent(), 'Empty folder');
+      assert.equal(await bookmark.locator('small').textContent(), '~/Empty folder');
       assert.ok((await bookmark.boundingBox()).height >= 44);
       await bookmark.tap();
       await page.waitForFunction(() => window.YHWH.active().cwd === '/Empty folder');
