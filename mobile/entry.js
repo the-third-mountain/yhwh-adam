@@ -77,20 +77,26 @@ document.body.classList.add('is-mobile');
 const phone = Math.min(screen.width, screen.height) < 600;
 const compact = platform === 'android' || (platform === 'ios' && phone)
   || (platform === 'web' && new URLSearchParams(location.search).get('layout') === 'compact');
+const androidLayout = platform === 'android' || (platform === 'web' && compact);
 window.addEventListener('yhwh:ready', () => {
   const app = window.YHWH;
-  const refreshFiles = installMobile(app, storage, { compact });
+  const refreshFiles = installMobile(app, storage, { compact, androidLayout });
   if (Capacitor.isNativePlatform()) {
     App.addListener('backButton', () => app.run('mobile-back')).catch(error => app.notice(error.message));
     App.addListener('appStateChange', ({ isActive }) => {
       app.setMailForeground(isActive);
       if (isActive) refreshFiles().catch(error => app.notice(error.message));
     }).catch(error => app.notice(error.message));
-    // Native keyboard resizing and visualViewport keep editing controls above
-    // the software keyboard. No unsaved editor buffer is discarded on pause.
-    if (platform === 'ios') {
-      Keyboard.addListener('keyboardWillShow', () => document.body.classList.add('keyboard-open'));
-      Keyboard.addListener('keyboardWillHide', () => document.body.classList.remove('keyboard-open'));
+    // On Android the layout and visual viewports can resize together. Native
+    // keyboard events distinguish an IME transition from a window resize.
+    const setKeyboard = state => {
+      if (document.body.dataset.nativeKeyboard === state) return;
+      document.body.dataset.nativeKeyboard = state;
+      window.dispatchEvent(new Event('yhwh:mobile-viewport'));
+    };
+    for (const stage of ['Will', 'Did']) {
+      Keyboard.addListener(`keyboard${stage}Show`, () => setKeyboard('open')).catch(console.warn);
+      Keyboard.addListener(`keyboard${stage}Hide`, () => setKeyboard('closed')).catch(console.warn);
     }
   }
 }, { once: true });
