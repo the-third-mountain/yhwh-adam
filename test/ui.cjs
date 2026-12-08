@@ -104,6 +104,7 @@ async function checkAndroidFiles(page) {
   await page.waitForFunction(path => window.YHWH.active().file?.path === path, editedPath);
 
   const editor = page.getByRole('textbox', { name: 'Document editor', exact: true });
+  await page.getByRole('button', { name: 'Open Initial command', exact: true }).waitFor();
   await editor.tap();
   await editor.press('Control+End');
   await page.keyboard.insertText('\nBring a lantern.');
@@ -368,21 +369,21 @@ async function main() {
       await page.screenshot({ path: path.join(artifacts, `${device.name}-welcome.png`) });
       const dot = page.locator('#initial-dot'), dotBox = await dot.boundingBox();
       const opacity = () => dot.evaluate(element => Number(getComputedStyle(element, '::after').opacity));
-      assert.equal(await opacity(), 0);
+      const idleOpacity = await opacity();
+      assert.ok(idleOpacity > 0 && idleOpacity < 1);
       await page.touchscreen.tap(8, dotBox.y + 22);
-      assert.equal(await opacity(), 0);
+      assert.equal(await opacity(), idleOpacity);
       const touch = await context.newCDPSession(page);
       const point = { x: dotBox.x + 34, y: dotBox.y + 22 };
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-      await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('#initial-dot'), '::after').opacity) > 0.25);
-      assert.ok(await opacity() <= 0.35);
+      await page.waitForFunction(idle => Number(getComputedStyle(document.querySelector('#initial-dot'), '::after').opacity) > idle, idleOpacity);
       await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...point, x: point.x + 24 }] });
       assert.equal(await page.locator('#initial-trace').isVisible(), true);
       await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
       assert.equal(await page.locator('#initial-trace').isVisible(), false);
-      await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('#initial-dot'), '::after').opacity) === 0);
+      await page.waitForFunction(idle => Number(getComputedStyle(document.querySelector('#initial-dot'), '::after').opacity) === idle, idleOpacity);
       await dot.tap();
-      await page.locator('.initial-shell-dialog[open]').waitFor();
+      await page.locator('.initial-command-dialog[open]').getByRole('textbox', { name: 'Command', exact: true }).waitFor();
       await page.keyboard.press('Escape');
       await touch.detach();
       await page.locator('#mobile-nav [data-command="new-file"]').tap();

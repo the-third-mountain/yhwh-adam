@@ -457,7 +457,7 @@ export function createMobileBridge({
     'words:read': () => ({ ...words, ...customWords }),
     async mail(id, action, fields) {
       focus(id);
-      if (action !== 'draft') throw new Error('Direct Electronic Mail delivery requires the desktop host. Open a draft in your mail app here.');
+      if (action !== 'draft') throw new Error('Electronic Mail opens a draft in your mail app.');
       const letter = message(fields);
       await external(draft(letter));
       return { drafted: true, to: letter.to };

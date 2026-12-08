@@ -393,7 +393,6 @@ body.android-mobile {
   line-height: 1;
 }
 .android-mobile #document .document-toolbar #circus-toggle[hidden] { display: none !important; }
-.android-mobile:has(#document:not([hidden]) .document-content[data-filename]:not([hidden])) #initial-dot { display: none; }
 .android-mobile .document-content[data-language='markdown'][data-mode='live'] {
   --write-active: color-mix(in srgb, var(--write-ink) 3%, transparent);
   --ld-h1: var(--write-ink);
