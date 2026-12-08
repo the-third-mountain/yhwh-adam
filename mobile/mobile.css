@@ -30,27 +30,30 @@ body.is-mobile {
 .is-mobile button { min-height: 44px; touch-action: manipulation; }
 .is-mobile input, .is-mobile select, .is-mobile textarea { font-size: max(16px, 1rem); }
 .is-mobile .titlebar { padding: 0 14px; gap: 8px; background: var(--sidebar); }
-.is-mobile .titlebar .window-title, .is-mobile .titlebar [data-command="help"] { display: none; }
-.is-mobile .titlebar .brand { margin-right: auto; min-width: 0; }
-.is-mobile .titlebar .brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-mobile .titlebar-end { column-gap: 4px; }
+.is-mobile .titlebar [data-command="help"] { display: none; }
+.is-mobile .publisher-mark, .is-mobile .titlebar .brand { min-width: 44px; }
 .is-mobile .titlebar #var-button { flex-shrink: 0; white-space: nowrap; }
 .is-mobile .developer-mode { min-width: 44px; min-height: 44px; }
 .is-mobile #energy-button { min-width: 44px; }
 .is-mobile #energy-popover { inset: min(var(--level-top, 54px), calc(100dvh - 96px)) var(--level-inset) auto auto; }
 .is-mobile .edition-glyph { min-width: 44px; }
-@media (max-width: 700px) {
-  .is-mobile .titlebar { flex-wrap: wrap; height: auto; min-height: 52px; row-gap: 0; }
-  .is-mobile .titlebar .brand { --shan-san-width: 34px; }
-  .is-mobile .titlebar .personality {
-    order: 1;
-    width: 100%;
+@media (max-width: 1100px) {
+  .is-mobile .titlebar { height: auto; min-height: 52px; row-gap: 0; }
+  .is-mobile .titlebar-end {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    flex-wrap: wrap;
     border-top: 1px solid var(--write-line);
   }
+  .is-mobile .titlebar .personality { flex: 1 1 auto; }
   .is-mobile .mode-song-player { flex: 1; justify-content: flex-end; }
   .is-mobile #mode-song-position { width: min(18vw, 154px); height: 44px; }
 }
 @media (max-width: 480px) {
   .is-mobile .titlebar { column-gap: 5px; padding-inline: 8px; }
+  .is-mobile .titlebar-start { gap: 4px; }
+  .is-mobile .titlebar .window-title { block-size: auto; font-size: .625rem; line-height: 1.1; white-space: normal; }
   .is-mobile #mode-name { inline-size: clamp(68px, 19vw, 6.5em); }
   .is-mobile .mode-song-player, .is-mobile .mode-song-controls { gap: 2px; }
 }
@@ -288,14 +291,11 @@ body.is-mobile {
   min-height: 44px;
   height: auto;
   padding: 0;
-  flex-wrap: wrap;
   border: 0;
 }
-#mobile-presence .personality {
-  order: 1;
-  width: 100%;
+#mobile-presence .titlebar-end {
+  grid-column: 1 / -1;
   flex-wrap: wrap;
-  justify-content: space-between;
   min-height: 44px;
   border-top: 1px solid var(--write-line);
 }

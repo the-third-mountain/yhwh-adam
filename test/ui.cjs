@@ -498,7 +498,7 @@ async function main() {
       assert.equal(await composer.inputValue(), '?');
       await composer.press('Control+Shift+Slash');
       const shellDialog = page.locator('#dialog');
-      await shellDialog.getByRole('heading', { name: 'Keyboard shortcuts' }).waitFor();
+      await shellDialog.getByRole('heading', { name: 'Hotkeys', exact: true }).waitFor();
       await shellDialog.getByRole('button', { name: 'Close dialog' }).tap();
       assert.equal(await composer.inputValue(), '?');
       await help.getByRole('button', { name: /Commands/ }).tap();
