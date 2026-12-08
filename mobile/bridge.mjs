@@ -15,7 +15,8 @@ import { unavailableCredentials } from '../../lib/house-setup.cjs';
 import { avatarRole, avatarRoles, decodeAvatar } from '../../lib/avatar-format.mjs';
 
 export const HOME = '/';
-const homeRc = '/.bshrc';
+const rcDirectory = '/.global/etc';
+const homeRc = `${rcDirectory}/rc`;
 const folderMenuDirectory = '/.yhwh/etc/folder-menu';
 const prefixFile = '/.yhwh/etc/prefixes';
 export const legacyPath = value => /^\/YHWH(?=\/|$)/.test(value) ? value.slice(5) || '/' : value;
@@ -45,6 +46,10 @@ export function normalize(input, cwd = HOME) {
     else if (part && part !== '.') result.push(part);
   }
   return '/' + result.join('/');
+}
+function workspaceFile(filename) {
+  const path = normalize(filename);
+  return path === '/.rc' ? homeRc : path;
 }
 const inside = (path, root) => root === '/' || path === root || path.startsWith(root + '/');
 const base64 = bytes => { let result = ''; for (let i = 0; i < bytes.length; i += 8192) result += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(result); };
@@ -81,13 +86,23 @@ export function createMobileBridge({
   async function readHomeRc() {
     const stat = await storage.stat(homeRc);
     if (!stat) return '';
-    if (stat.directory || stat.size > 1024 * 1024) throw new Error('/.bshrc must be a text file of up to 1 MiB.');
+    if (stat.directory || stat.size > 1024 * 1024) throw new Error('/.rc must be a text file of up to 1 MiB.');
     return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await storage.read(homeRc));
+  }
+  async function migrateHomeRc() {
+    if (await storage.stat(homeRc)) return;
+    for (const path of ['/.rc', '/.bshrc']) {
+      const stat = await storage.stat(path);
+      if (!stat || stat.directory || stat.size > 1024 * 1024) continue;
+      await ensureDirectory(rcDirectory);
+      await storage.write(homeRc, await storage.read(path));
+      return;
+    }
   }
   function keyBindings(source = '') {
     const bundled = typeof YHWH_BUILTIN_KEYS === 'undefined' ? [] : YHWH_BUILTIN_KEYS;
     const effective = new Map(bundled.map(binding => [binding.combo, binding]));
-    for (const binding of parseBindings(source, homeRc))
+    for (const binding of parseBindings(source, '/.rc'))
       effective.set(binding.combo, inheritScoped(binding, effective.get(binding.combo)));
     return [...effective.values()].sort((a, b) => a.combo.localeCompare(b.combo));
   }
@@ -157,7 +172,7 @@ export function createMobileBridge({
     await storage.mkdir(path);
   }
   async function read(filename, metadataOnly = false) {
-    const path = normalize(filename), stat = await storage.stat(path);
+    const path = workspaceFile(filename), stat = await storage.stat(path);
     if (!stat) throw new Error('ENOENT: file not found.');
     if (stat.directory) throw new Error('Open a regular file.');
     const resolved = await config(path);
@@ -205,6 +220,8 @@ export function createMobileBridge({
         if ((await storage.stat(path).catch(() => null))?.directory) initial = { path };
         else initial.warning = `Default directory is unavailable: ${path}`;
       }
+      try { await migrateHomeRc(); }
+      catch (error) { initial.warning ??= `Could not migrate /.rc. ${error.message}`; }
       return { root: HOME, interface: 'mobile', home: home(), defaultDirectory, platform, samuel: samuel(), initial, pending: [], words: { ...words, ...customWords }, capabilities: { terminal: false, chat: false } };
     },
     async 'avatar:get'() {
@@ -293,6 +310,7 @@ export function createMobileBridge({
       if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error('This binding changed on disk. Reload keys before editing.');
       const updated = updateBinding(source, combo, action, command, when);
       if (updated === source) return;
+      await ensureDirectory(rcDirectory);
       await storage.write(homeRc, new TextEncoder().encode(updated));
       changed();
     },
@@ -306,7 +324,7 @@ export function createMobileBridge({
       return grepJobs.start(request.id, request.tabId, signal => searchDevice(storage, request, cwd, resolve, signal));
     },
     'grep:cancel': grepJobs.cancel,
-    'path:stat': async filename => { const path = normalize(filename), stat = await storage.stat(path); if (!stat) throw new Error('ENOENT: path not found.'); return { ...stat, path }; },
+    'path:stat': async filename => { const path = workspaceFile(filename), stat = await storage.stat(path); if (!stat) throw new Error('ENOENT: path not found.'); return { ...stat, path }; },
     async 'file:info'(filename, thumbnail) {
       const { path, name, mime, viewer, language, size } = await read(filename, true);
       let url;
@@ -320,14 +338,19 @@ export function createMobileBridge({
     'editor:language-rule': (filename, language, scope) => storage.appendText(ruleFile, languageRuleLine(normalize(filename), language, scope)),
     'editor:language-feedback': feedback => storage.appendText(feedbackFile, languageFeedbackLine({ ...feedback, filename: normalize(feedback.filename) })),
     async 'file:save'(filename, content, modified, force = false) {
-      const path = normalize(filename), stat = await storage.stat(path);
+      const path = workspaceFile(filename), stat = await storage.stat(path);
       if (stat?.directory) throw new Error('Open a regular file.');
       if (!force && modified != null && (!stat || version(stat, await storage.read(path)) !== modified)) throw new Error('This file changed or was removed. Reload it, use Save as, or explicitly overwrite from the file menu.');
+      if (path === homeRc) await ensureDirectory(rcDirectory);
       await storage.write(path, new TextEncoder().encode(content));
       const result = await read(path); changed(); return { modified: result.modified };
     },
     async 'file:create'(filename, directory = false) {
-      const path = normalize(filename); await unused(path);
+      const path = workspaceFile(filename); await unused(path);
+      if (path === homeRc) {
+        if (directory) throw new Error('/.rc is a text file.');
+        await ensureDirectory(rcDirectory);
+      }
       if (directory) await storage.mkdir(path); else await storage.write(path, new Uint8Array());
       changed(); return path;
     },

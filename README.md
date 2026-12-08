@@ -213,7 +213,7 @@ their shared WebView media viewers.
 Hardware keyboards use the shared dispatcher and bundled bindings. Press F12,
 Alt+?, or Ctrl+Alt+Shift+K to open Hotkeys. Find a command or shortcut to
 add, disable, or restore a binding. Edits are ordinary `# yhwh-key` lines
-in `/.bshrc` at the workspace root. Enable hidden files to edit it directly.
+in `/.global/etc/rc`. Open `/.rc` to edit the same file from the workspace root.
 Shell pipelines, executable bindings, and external prefix files require a
 desktop host. The last mobile tab remains a usable blank tab.
 

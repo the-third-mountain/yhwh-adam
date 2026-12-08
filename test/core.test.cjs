@@ -149,12 +149,14 @@ test('Files-picked iOS folders keep their own paths and handle in-place edits', 
   assert.equal((await resume('file:read', '/Notes-2/note.md')).content, 'Picked folder');
   assert.equal((await resume('path:stat', '/Notes')).directory, true);
 });
-test('mobile saves key directives in workspace .bshrc and rejects stale edits', async () => {
-  const { call, storage } = await fixture();
+test('mobile migrates key directives into /.rc and rejects stale edits', async () => {
+  const storage = memoryStorage();
   const source = '# My keyboard shortcuts\r\n';
-  await call('file:save', '/.bshrc', source);
+  await storage.write('/.bshrc', new TextEncoder().encode(source));
+  const { call } = await fixture(storage);
+  assert.equal((await call('file:read', '/.rc')).content, source);
   await call('keys:save', 'one', 'f8', 'bind', 'focus-files', null, 'editor');
-  assert.equal((await call('file:read', '/.bshrc')).content, source + '# yhwh-key f8 focus-files editor\r\n');
+  assert.equal((await call('file:read', '/.global/etc/rc')).content, source + '# yhwh-key f8 focus-files editor\r\n');
   const { call: resumed } = await fixture(storage);
   const [binding] = (await resumed('list', 'one')).config.keys.bindings;
   assert.equal(binding.command, 'focus-files');
@@ -164,7 +166,9 @@ test('mobile saves key directives in workspace .bshrc and rejects stale edits', 
   const [disabled] = (await resumed('list', 'one')).config.keys.bindings;
   assert.equal(disabled.kind, 'disabled');
   await resumed('keys:save', 'one', 'f8', 'reset', '', disabled, '');
-  assert.equal((await resumed('file:read', '/.bshrc')).content, source);
+  assert.equal((await resumed('file:read', '/.rc')).content, source);
+  await resumed('file:save', '/.rc', '# Edited from /.rc\r\n');
+  assert.equal((await resumed('file:read', '/.global/etc/rc')).content, '# Edited from /.rc\r\n');
 });
 
 test('logical paths stay inside the workspace', async () => {
