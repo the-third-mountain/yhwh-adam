@@ -311,7 +311,7 @@ export function installMobile(app, storage, { compact = false } = {}) {
     return content;
   }
   command('mobile-library', 'Mobile /lib', () => menu('/lib', [
-    ['Commands', 'palette'], ['logos', 'logos'], ['Eternal', 'eternal'], ['Hotkeys', 'hotkeys'],
+    ['Commands', 'palette'], ['logos', 'logos'], ['/dev/llm', 'eternal'], ['Manuals', 'man'], ['Hotkeys', 'hotkeys'],
     ['Shell directories (~ . @ /)', 'shell-directory-help'], ['In the margins', 'margins'],
   ]));
   command('mobile-files-actions', 'Files actions', () => {
@@ -359,8 +359,8 @@ export function installMobile(app, storage, { compact = false } = {}) {
   for (const id of ['edit-fan-mail', 'edit-sinai', 'edit-horeb', 'edit-help-copy']) {
     command(id, 'Edit application source copy (desktop)', () => app.notice('Edit the application source in the desktop checkout, then rebuild the apps.'));
   }
-  command('mobile-connect', 'Desktop Eternal guide', () => {
-    const dialog = sheet('Eternal on your computer');
+  command('mobile-connect', 'Desktop /dev/llm guide', () => {
+    const dialog = sheet('/dev/llm on your computer');
     const content = dialog.querySelector('.mobile-sheet-content');
     const guide = document.createElement('div');
     content.append(guide);
@@ -371,7 +371,7 @@ export function installMobile(app, storage, { compact = false } = {}) {
     share.onclick = () => { dialog.close(); app.run('mobile-share'); };
     content.append(share);
   });
-  command('eternal-help', 'Eternal · help', () => app.run('mobile-connect'));
+  command('eternal-help', '/dev/llm · Help', () => app.run('mobile-connect'));
   command('leave-world', 'Leave folder root', async () => {
     const tab = app.active(); Object.assign(tab, await window.yhwh.call('world:leave', tab.id));
     tab.history = [tab.cwd]; tab.historyIndex = 0; await app.navigate(tab.cwd);

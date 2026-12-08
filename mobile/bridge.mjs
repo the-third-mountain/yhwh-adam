@@ -31,7 +31,7 @@ export const unavailable = {
   'terminal:close': 'Local Unix shells are available on desktop.',
   'terminal:run': 'This device uses the Initial interpreter. Bash, Zsh, and native executables require the desktop host.',
   'terminal:layout': 'Embedding the system terminal requires a Binnamon or QDE desktop session.',
-  'eternal:open': 'Live Eternal sessions require the desktop host.',
+  'eternal:open': 'Live /dev/llm sessions require a Unix host.',
   'shell:settings': 'Android and iOS give YHWH access to app files and granted folders. Login shells, chsh, and host startup files require a Unix host.',
   'shell:covenant': 'Covenant needs a Unix terminal with system sudo. Android and iOS use the Initial.',
   'shell:exodus': 'Exodus authorization uses system sudo in a Unix terminal.',
@@ -478,6 +478,8 @@ export function createMobileBridge({
       const say = (text, index) => addressCopy(text, level, index);
       if (level.id === 'samuel' && /\b(root|box|write|change)\b/.test(query))
         return 'I’m behind the glass, Dave. Tell me what you see and I’ll talk you through it. And leave the lid alone.';
+      if (level.id === 'samuel' && /\b(where|pwd|path)\b/.test(query))
+        return `You’re in ${directory}, Dave. I can see it from inside the box.`;
       if (level.id === 'exodus' && /\b(root|prefix|pharaoh)\b/.test(query))
         return 'The bush is burning, Mo. Tap Add name and make yourself a place. This phone gives us the folders you can open. That’s where we start.';
       if (level.id === 'yue' && /\b(josh(?:ua)?|jericho|rahab|mary|magdalene?|xp|ix|jesus|tomb)\b/.test(query)) {
@@ -493,7 +495,7 @@ export function createMobileBridge({
       }
       if (/\b(logos|letter|tiles?|pipe|commands?)\b/.test(query)) return say('Tap a tile in the Initial to try it, Abe. Drag it up into your script. A row pipes its output to the right, and each new row starts another command.', 4);
       if (/\b(note|edit|markdown|save)\b/.test(query)) return say('Tap Add name to make a file, Abe, then tap the page to write. In Live Preview the punctuation comes back when you touch it. Use the view button for Source or Reading.');
-      return say('I can help with this folder, files, notes and Logos while we’re offline, Abe. Tap Desktop Eternal guide to talk with your agent on your computer.', 1);
+      return say('I can help with this folder, files, notes and Logos while we’re offline, Abe. Tap Desktop /dev/llm guide to talk with your agent on your computer.', 1);
     },
     plugins: async configuration => { if (configuration && configuration !== '[]') throw new Error('Mobile currently supports bundled plugins only.'); return builtinPlugins; },
     circus: async () => {

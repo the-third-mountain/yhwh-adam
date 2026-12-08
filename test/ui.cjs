@@ -521,7 +521,14 @@ async function main() {
       await require('./initial-ui.cjs')(page, deviceArtifacts);
       await page.evaluate(() => window.YHWH.run('settings'));
       await settingsDialog.locator('[data-category=eternal]').click();
-      await settingsDialog.getByRole('button', { name: 'Open Eternal', exact: true }).click();
+      await settingsDialog.getByRole('heading', { name: '/dev/llm', exact: true }).waitFor();
+      await settingsDialog.getByRole('button', { name: 'Open /dev/llm manual', exact: true }).click();
+      const manual = page.getByRole('dialog', { name: 'Manuals', exact: true });
+      await manual.getByText('Scholars believe the name arose from a defective spelling of אל עלם.', { exact: false }).waitFor();
+      await manual.getByRole('button', { name: 'Close manuals' }).click();
+      await page.evaluate(() => window.YHWH.run('settings'));
+      await settingsDialog.locator('[data-category=eternal]').click();
+      await settingsDialog.getByRole('button', { name: 'Open /dev/llm', exact: true }).click();
       const help = page.locator('[data-panel=yhwh-chat]');
       const composer = help.getByRole('textbox', { name: 'Message YHWH' });
       await composer.press('Shift+Slash');

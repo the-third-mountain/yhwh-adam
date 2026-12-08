@@ -29,7 +29,7 @@ open directory. Ghostty appearance and host shell synchronization apply to
 desktop PTYs. Mobile logos reads its commands from the app workspace.
 On Linux, QDE can embed the system terminal emulator.
 Opening a tab's Unix shell in a separate system terminal requires Linux or macOS.
-Android and iOS provide the Initial and local Eternal conversations in the app.
+Android and iOS provide the Initial and local /dev/llm conversations in the app.
 The Initial offers `getat` and `setat` for the current tab across accessible folders.
 The host session registry used by `yhwh ps` is outside the mobile sandbox.
 Shdi and Shaddai use the Unix host’s PTY and Linux virtual console backends.
@@ -48,13 +48,13 @@ Shared source changes, including Inbox logic, letters, and attachments, are
 automatically included in the next native build. Device installations receive
 those changes when the new build is installed.
 
-Desktop Eternal opens interactive Codex or Claude Code in a terminal pane.
+Desktop /dev/llm opens interactive Codex or Claude Code in a terminal pane.
 Android and iOS use the shared chat view for offline workspace help and keep
 local conversation history. Use **Menu → /lib → Commands** for `/name` and
 `/place`, or **Menu → /lib → Hotkeys** to configure hardware keys. **/etc**
 opens settings, and **/var** opens the same menu as on desktop. With a hardware keyboard,
 `Ctrl+/` opens Commands and `Ctrl+?` opens Shortcuts when the host delivers
-the chord. **Desktop Eternal guide** shows how to start an agent on your computer.
+the chord. **Desktop /dev/llm guide** shows how to start an agent on your computer.
 
 ## Build and run
 
@@ -106,7 +106,7 @@ portable mobile adapter and lockfile for iOS and iPadOS.
 | Commands, tabs, settings, inbox, character copy | Shared UI; native settings and copy overrides persist privately |
 | Workspace history | **Menu → Workspace history** offers undo and redo for workspace changes. The editor toolbar has separate undo and redo for typing. **Back** dismisses a file preview before going back through directory history. |
 | Profile pictures | Settings → Profiles customizes the User and Root pictures on this device. Mobile uses the User picture. |
-| NSH guide | Menu → Help and shortcuts → NSH guide opens the bundled offline guide. Tap a word to follow its definition. Desktop Eternal guide opens its agent chapter. |
+| NSH guide | Menu → Help and shortcuts → NSH guide opens the bundled offline guide. Tap a word to follow its definition. Desktop /dev/llm guide opens its agent chapter. |
 | Dictionary scopes | Menu → Help and shortcuts → Dictionary scopes explains the shared vocabulary. Extensionless notes show one definition per line and label lines ending in `@ [scope]` in Reading. Source keeps the original text editable. |
 | YHWH Alarm (Ten Is Time) | Elarm and Mo Sleep live in the standalone Android alarm clock, which uses Android’s exact-alarm and lock-screen APIs. [Build and run YHWH Alarm](https://github.com/the-third-mountain/yhwh-alarm) |
 | New Human School | Menu → Commands opens the bundled offline quiz or cards in the current workspace folder. The native app uses the shared quiz view. |
@@ -143,7 +143,7 @@ portable mobile adapter and lockfile for iOS and iPadOS.
 | Unix processes / PTYs | Mobile shell shortcuts open the Initial. Native PATH discovery, Bash startup, and interactive Codex require a Unix host process. |
 | cvnt · Covenant | The command palette explains that the system root shell requires a Unix terminal with sudo. Android and iOS use the Initial interpreter. |
 | Panel keys | On hardware keyboards, Alt+H focuses Files. Alt+Shift+H/L narrows or widens the drawer. Ctrl+B opens the Initial as a sheet. Ctrl+1–9 and Alt+1–9 select workspace tabs. Settings → Hotkeys edits bindings, and Pane sizing sets the step. |
-| Eternal | Shared shortcuts, `/name`, `/place`, offline workspace help, and local History. The forms create the same files and directories as desktop. Live agent sessions require a desktop or Shaddai host. Direct mail delivery requires the desktop host. Electronic Mail opens a draft in the device’s mail app. |
+| /dev/llm | Shared shortcuts, `/name`, `/place`, offline workspace help, and local History. Open its manual from Settings → llm or Menu → /lib → Manuals. The forms create the same files and directories as desktop. Live agent sessions require a desktop or Shaddai host. Direct mail delivery requires the desktop host. Electronic Mail opens a draft in the device’s mail app. |
 | Folder roots | Optional per-tab navigation into an existing folder using **Open folder as /**. |
 | Sinai books, Horeb books and Fan mail | The command palette opens the shared lists and quotes offline. Links open in the platform browser. Editing these lists requires the source checkout. The mounted Man/God worlds and their filesystem overlays require a desktop host. |
 | Offerings | Piece Offering prepares an email draft in the device’s mail app for a file in the workspace. Attach the file yourself. Burnt Offering shows the shared setup guide. Set a public Stripe Payment Link in Settings → Advanced to open checkout from Burnt Offering or Seed funding. |

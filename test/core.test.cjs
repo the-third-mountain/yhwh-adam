@@ -206,7 +206,7 @@ test('Samuel is the Android fallback, and Files-visible iOS Documents starts in 
   const { call: android } = await fixture(memoryStorage(), 'android');
   assert.equal((await android('bootstrap')).samuel, true);
   const ask = (call, content, energy) => call('chat', 'one', { directory: '/' }, [{ role: 'user', content }], [], energy);
-  assert.match(await ask(android, 'Where am I?', 140), /You’re in \/, Dave/);
+  assert.match(await ask(android, 'Where am I?', 140), /You’re in \/, Dave\..*inside the box/);
   assert.match(await ask(android, 'Can you change a file?', 140), /behind the glass, Dave/);
   const { call: ios } = await fixture(memoryStorage(), 'ios');
   assert.equal((await ios('bootstrap')).samuel, false);
