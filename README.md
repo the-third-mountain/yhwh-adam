@@ -7,17 +7,10 @@ The build also reads the desktop HTML, styles, themes, fonts and character copy.
 `lib/verse-library.cjs`, `lib/verse-reference.cjs` and `lib/file-type.cjs` are
 platform-independent models used by desktop and mobile.
 
-The touch layout gives the document most of the screen, with files and tabs a
-tap away. The file drawer has edge-swipe navigation. The toolbar sits above
-the software keyboard while writing. On tablets the wider layout keeps the
-tab strip visible where space permits.
-
-The Android dock puts **ls**, **Find**, **New**, **sh**, tabs, and **YHWH** within
-thumb reach. **Find** searches names and paths below the current folder. Use
-**Search storage** to widen the search to the current storage location. Recent
-files appear before you type. In **ls**, tap a folder name to enter it or tap
-its separate chevron to expand the tree. The path is also a set of breadcrumbs
-for jumping up through folders.
+Files fills the touch workspace when open. On Android, tap a folder name to enter,
+or use its chevron to expand it. Breadcrumbs jump through the current path.
+Find searches names and paths below the current folder, with an option to search
+the current storage location. Tablets keep tabs visible where space permits.
 
 Android and iPhone use one document header with the editable filename, view
 mode and file actions. Editing tools sit above the keyboard or open from the
@@ -30,19 +23,12 @@ When Android or iOS delivers a middle click from a pointing device, web links
 use the same platform browser as a tap and links to other local documents open
 a new YHWH tab.
 
-Tap **sh** on Android or **Shell** on iOS to open the [Initial](https://github.com/the-third-mountain/yhwh-el/blob/master/doc/initial.md), or use **/lib → logos** for app-workspace aliases and scripts. The programmable shell supports typed commands, on-screen gestures, Unicode Letters, reusable Logos, a draggable 5×5 script grid,
-versioned rc/script files and live or fixed graphical file tabs. Desktop and
-Three share the shell and can switch to it from the terminal header.
-Files also shares the desktop keyboard behavior, including Left to fold an
-open directory. Ghostty appearance and host shell synchronization apply to
-desktop PTYs. Mobile logos reads its commands from the app workspace.
-On Linux, QDE can embed the system terminal emulator.
-Opening a tab's Unix shell in a separate system terminal requires Linux or macOS.
-Android and iOS provide the Initial and local /dev/llm conversations in the app.
-The Initial offers `getat` and `setat` for the current tab across accessible folders.
-The host session registry used by `yhwh ps` is outside the mobile sandbox.
-Shdi and Shaddai use the Unix host’s PTY and Linux virtual console backends.
-Mobile continues to provide the Initial inside its app workspace.
+**bin** lists actions. **sh** types on glass. **𐤔** draws on glass, and a flick
+from the center dot starts a gesture directly. **+** saves a named script and
+can teach it a gesture. Mobile runs commands in the app workspace and supports
+pipelines such as `find | grep mp4 | icon`. Files shares desktop navigation
+keys, including Left to fold a directory. Desktop's Big Shell sends commands
+to the tab's Unix shell.
 
 ## Feature inheritance is required
 
@@ -128,13 +114,13 @@ portable mobile adapter and lockfile for iOS and iPadOS.
 | `seedis` midnight letter | Shared local 00:00 delivery, To/CC/BCC, editable Markdown, footnote and bundled offline attachment; requires the visible app, with no late catch-up or OS background service |
 | Abe’s profile-picture letters | Arrive on earned milestones in Genesis. Select Genesis in **Inbox → All emails** in ιχ to preview the letters with their offline attachments. |
 | Chapter/verse navigation and commentary | Shared UI and model, bundled offline library, persistent private edits |
-| Files, folders, move, rename, copy, autosave, explicit save, conflicts | Tap a file to open it. Tap a folder once to unfold it and again to enter. Switch views below the file list. **File type icons** and **Thumbnails** are independent Files settings. Mobile classifies files by name and content. Native image thumbnails use the device media adapter, and browser previews load thumbnails up to 4 MiB. Hold a file or folder for 450 ms to drag it onto a destination, or use the Move to folder picker. The native Filesystem adapter retains UTF-8 and newlines and detects same-timestamp content changes. |
+| Files, folders, move, rename, copy, autosave, explicit save, conflicts | Tap a file to open it. On Android, tap a folder to enter it and use the file toolbar to switch views. On iOS, tap a folder once to unfold it and again to enter. **File type icons** and **Thumbnails** are independent Files settings. Mobile classifies files by name and content. Native image thumbnails use the device media adapter, and browser previews load thumbnails up to 4 MiB. Hold a file or folder for 450 ms to drag it onto a destination, or use the Move to folder picker. The native Filesystem adapter retains UTF-8 and newlines and detects same-timestamp content changes. |
 | Trash | Moves into the hidden `.Trash` at the root of the file's storage location. Enable hidden files to recover. |
 | `grep` and `sed` | From the menu, search accessible paths or file contents with bundled PCRE2 and `find` filters. The device scanner skips individual files above 4 MiB, and timestamp filters depend on metadata the storage provider supplies. To bulk rename, use **Select in Files**, mark items, and review the before and after names in **sed** before tapping **Rename**. |
 | Import / export / share | System file picker imports copies; native share sheet exports saved files; browser preview downloads |
-| Focus area and fullscreen | Ctrl+Shift+F hides or restores Files on a hardware keyboard. Ctrl+Shift+B opens the Initial. Native app content fills the window and respects safe areas. The OS manages the status and navigation controls. |
+| Focus area and fullscreen | Ctrl+Shift+F hides or restores Files on a hardware keyboard. Ctrl+Shift+B opens sh. Native app content fills the window and respects safe areas. The OS manages the status and navigation controls. |
 | Screen recording | Android and iOS provide their own system screen recorders. YHWH’s recording command and hardware shortcut show that desktop capture requires a desktop session. |
-| Benammon desktop | The interactive Nemo desktop in the focus pane uses Cinnamon’s X11 desktop integration. New tabs open the shared Welcome page on Android and iOS. |
+| Benammon desktop | The interactive Nemo desktop in the focus pane uses Cinnamon’s X11 desktop integration. New tabs open Files on Android and iOS. |
 | Images, video, PDFs, and attachments | Shared viewers fit, zoom, pan, rotate, and browse images, play and seek video, and scroll, search, and navigate PDFs. The video controls appear with a tap and support the desktop shortcuts on hardware keyboards. When the WebView reserves volume for the device, use the device’s volume controls. Native video and image formats depend on the device’s WebView. External opening uses a system viewer on Android with the share sheet as a fallback. iOS uses the share sheet. Other attachments and PDFs above 64 MiB go directly to the system opener. **Export or share** always uses the share sheet on a device. Browser previews download externally and load images and videos up to 64 MiB. |
 | Keyboard focus | On a hardware keyboard, F6 and Shift+F6 cycle between visible workspace panes. The focused player handles its playback shortcuts. In Help and shortcuts, **Help rebinding recently triggered key combos** uses this session's shortcut history. Viewer controls also work by touch. The operating system may reserve some hardware-key chords. |
 | Copy paths | Full YHWH path and path relative to the current directory. Shared Android paths use the `/sdcard` name. |
@@ -142,15 +128,15 @@ portable mobile adapter and lockfile for iOS and iPadOS.
 | Background / resume | Refreshes directory listings on resume. unsaved buffers remain; recovery drafts survive WebView eviction where local storage is available |
 | Plugins | Shared bundled hello-world plugin; arbitrary user JS plugins need a mobile distribution/trust design |
 | Configuration | Native JSON settings with global/directory scopes, local CSS/backgrounds; Bash rc evaluation and rc editing require desktop |
-| Terminal and Initial settings | Terminal explains that account login shells, `chsh`, and host startup files need a Unix host. It links to the Initial and Places for the app workspace. Initial includes a shortcut preference and shared Unix basics with commands to try in the app. |
+| Terminal and shell settings | Terminal links to sh and Places. Use Shell actions in Settings to open Unix lessons and try their commands. Account login shells, `chsh`, and host startup files require a Unix host. |
 | Installation prefix and diagnostics | Settings → Advanced shows the Unix host requirement. Android and iOS install via their native packages. Host `PREFIX`, `make install`, and the graphical launcher log require a Unix host outside the mobile sandbox. |
 | Shared folders | Android uses the system grant for primary shared storage. iOS uses the Files picker for locally available folders from storage providers. Synchronization follows the chosen provider. |
-| Initial · in-app shell | Tap the dot or press **Ctrl+Alt+I** on a hardware keyboard for a command. **Save this folder** creates a Letter you can type or draw. Drag from the dot to run a trained Letter. Tap **sh** on Android or **Shell** on iOS for the full tile workspace. The Initial’s `chroot` sets the current tab’s folder root. |
-| Shell directories and prefix | Shared `~`, `@`, and `/` shortcuts. `@` is the tab’s working bookmark. `~` opens shared storage on Android when granted, or local documents on iOS and in the Android fallback. The Initial supports `cwat`, `cd @`, and editing files under `--prefix`, including `/.yhwh/etc/profile`. The Initial’s config, Words, and folder-menu actions stay in app files. Host startup files, hooks, and native PATH require a Unix host. |
-| Places and names | **New file** creates and opens `Nameless` in the working directory and numbers subsequent copies. **Add name** and **Places** are in the menu. A civilized place has `bin`, `lib`, and `etc`. **Places** enables its `bin` for Initial script lookup on the device. The registry is `/.yhwh/etc/prefixes`. Bash imports and executable permissions require a Unix host. |
-| Unix processes / PTYs | Mobile shell shortcuts open the Initial. Native PATH discovery, Bash startup, and interactive Codex require a Unix host process. |
-| cvnt · Covenant | The command palette explains that the system root shell requires a Unix terminal with sudo. Android and iOS use the Initial interpreter. |
-| Panel keys | On hardware keyboards, Alt+H focuses Files. Alt+Shift+H/L narrows or widens the drawer. Ctrl+B opens the Initial as a sheet. Ctrl+1–9 and Alt+1–9 select workspace tabs. Settings → Hotkeys edits bindings, and Pane sizing sets the step. |
+| sh and gestures | The bottom bar is **bin sh 𐤔 +**. Actions in `~/bin` can run from either input. `chroot` sets the current tab’s folder root. |
+| Shell directories and prefix | Shared `~`, `@`, and `/` shortcuts. `@` is the tab’s working bookmark. `~` opens shared storage on Android when granted, or local documents on iOS and in the Android fallback. sh supports `cwat`, `cd @`, and editing files under `--prefix`, including `/.yhwh/etc/profile`. Shell aliases, saved actions, and folder-menu actions stay in app files. Host startup files, hooks, and native PATH require a Unix host. |
+| Places and names | **New file** creates and opens `Nameless` in the working directory and numbers subsequent copies. **Add name** and **Places** are in the menu. A civilized place has `bin`, `lib`, and `etc`. **Places** enables its `bin` for script lookup on the device. The registry is `/.yhwh/etc/prefixes`. Bash imports and executable permissions require a Unix host. |
+| Unix processes / PTYs | Mobile shell shortcuts open sh. Native PATH discovery, Bash startup, and interactive Codex require a Unix host process. |
+| cvnt · Covenant | The command palette explains that the system root shell requires a Unix terminal with sudo. Android and iOS use the app interpreter. |
+| Panel keys | On hardware keyboards, Alt+H focuses Files. Ctrl+B opens sh. Ctrl+1–9 and Alt+1–9 select workspace tabs. Settings → Hotkeys edits bindings, and Pane sizing sets the step. |
 | /dev/llm | Shared shortcuts, `/name`, `/place`, offline workspace help, and local History. Open its manual from Settings → llm or Menu → /lib → Manuals. The forms create the same files and directories as desktop. Live agent sessions require a desktop or Shaddai host. Electronic Mail opens a draft in the device’s mail app. |
 | Folder roots | Optional per-tab navigation into an existing folder using **Open folder as /**. |
 | Sinai books, Horeb books and Fan mail | The command palette opens the shared lists and quotes offline. Links open in the platform browser. Editing these lists requires the source checkout. The mounted Man/God worlds and their filesystem overlays require a desktop host. |
@@ -227,12 +213,7 @@ Alt+?, or Ctrl+Alt+Shift+K to open Hotkeys. Find a command or shortcut to
 add, disable, or restore a binding. Edits are ordinary `# yhwh-key` lines
 in `/.global/etc/rc`. Open `/.rc` to edit the same file from the workspace root.
 Shell pipelines, executable bindings, and external prefix files require a
-desktop host. The last mobile tab remains a usable blank tab.
-
-The Initial’s gesture and tile UI is shared with desktop/Three. Shaddai uses
-the same interpreter with a typed prompt. Obsidian uses its own command
-interface. See [the Initial guide](https://github.com/the-third-mountain/yhwh-el/blob/master/doc/initial.md) for syntax, limits,
-and persistence behavior.
+desktop host. Closing the last mobile tab returns to Files.
 
 Use **Add name** to create an ordinary directory, a civilized place, a plain file,
 or a file under `bin`, `lib`, or `etc` in a writable location. The **all · Bash**

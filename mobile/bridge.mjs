@@ -29,11 +29,11 @@ export const unavailable = {
   'terminal:open': 'Local Unix shells are available on desktop.',
   'terminal:external': 'Opening a tab shell in the system terminal requires Linux or macOS.',
   'terminal:close': 'Local Unix shells are available on desktop.',
-  'terminal:run': 'This device uses the Initial interpreter. Bash, Zsh, and native executables require the desktop host.',
+  'terminal:run': 'Open sh for mobile commands. Bash, Zsh, and native executables require the desktop host.',
   'terminal:layout': 'Embedding the system terminal requires a Binnamon or QDE desktop session.',
   'eternal:open': 'Live /dev/llm sessions require a Unix host.',
   'shell:settings': 'Android and iOS give YHWH access to app files and granted folders. Login shells, chsh, and host startup files require a Unix host.',
-  'shell:covenant': 'Covenant needs a Unix terminal with system sudo. Android and iOS use the Initial.',
+  'shell:covenant': 'Covenant needs a Unix terminal with system sudo.',
   'shell:exodus': 'Exodus authorization uses system sudo in a Unix terminal.',
   'screen-recording:toggle': 'Use your device’s system screen recorder. This YHWH shortcut requires a desktop session.',
   'exodus:first-root': 'The first-root scene uses desktop OS privileges.',
@@ -108,7 +108,6 @@ export function createMobileBridge({
   }
   async function config(path) {
     const values = { ...defaults, terminal: 'false' };
-    if (platform === 'web') values.file_manager = 'false';
     for (const scope of Object.keys(settings).filter(scope => scope === '/' || inside(path, scope)).sort((a,b) => a.length - b.length)) Object.assign(values, settings[scope]);
     const result = { values, origins: {}, files: [], warnings: [], userDirectory: HOME, keys: { bindings: keyBindings(), directories: [], warnings: [] } };
     try { result.keys.bindings = keyBindings(await readHomeRc()); }
@@ -493,7 +492,7 @@ export function createMobileBridge({
         return entries.length ? say('I came down and looked, Abe.\n\n', 2) + entries.slice(0, 30).map(file => file.name).join('\n\n') + (entries.length > 30 ? `\n\n… and ${entries.length - 30} more.` : '')
           : say('Empty folder, Abe. I know the feeling. Make a note and we’ll call it a beginning.', 2);
       }
-      if (/\b(logos|letter|tiles?|pipe|commands?)\b/.test(query)) return say('Tap a tile in the Initial to try it, Abe. Drag it up into your script. A row pipes its output to the right, and each new row starts another command.', 4);
+      if (/\b(logos|letter|tiles?|pipe|commands?)\b/.test(query)) return say('Tap sh to type, Abe. Try ls | grep mp4 | icon. Tap + to save a script and give it a name or a gesture.', 4);
       if (/\b(note|edit|markdown|save)\b/.test(query)) return say('Tap Add name to make a file, Abe, then tap the page to write. In Live Preview the punctuation comes back when you touch it. Use the view button for Source or Reading.');
       return say('I can help with this folder, files, notes and Logos while we’re offline, Abe. Tap Desktop /dev/llm guide to talk with your agent on your computer.', 1);
     },

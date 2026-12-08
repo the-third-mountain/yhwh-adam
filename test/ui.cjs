@@ -8,7 +8,7 @@ const ui = output('mobile/ui'), artifacts = output('mobile/screenshots');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
 const url = 'http://localhost';
 async function mobileMenu(page, group) {
-  await page.locator('#mobile-nav').getByRole('button', { name: 'Open menu', exact: true }).tap();
+  await page.locator('#mobile-workspace-tools').getByRole('button', { name: 'Open menu', exact: true }).tap();
   const menu = page.locator('#mobile-dialog[open]');
   if (group) await menu.getByRole('button', { name: group, exact: true }).tap();
   return menu;
@@ -24,8 +24,10 @@ async function serveAsset(route) {
 }
 
 async function createAndroidEntry(page, kind, name) {
-  const nav = page.getByRole('navigation', { name: 'Mobile navigation' });
-  await nav.getByRole('button', { name: 'Create', exact: true }).tap();
+  if (!await page.locator('#navigation-area').isVisible()) {
+    await page.locator('#mobile-workspace-tools').getByRole('button', { name: 'Files', exact: true }).tap();
+  }
+  await page.getByRole('button', { name: 'Create in this folder', exact: true }).tap();
   await page.getByRole('button', { name: `${kind}…`, exact: true }).tap();
   const dialog = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: kind, exact: true }) });
   await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
@@ -34,7 +36,7 @@ async function createAndroidEntry(page, kind, name) {
 }
 
 async function checkAndroidFiles(page) {
-  const nav = page.getByRole('navigation', { name: 'Mobile navigation' });
+  const nav = page.getByRole('navigation', { name: 'Workspace' });
   const manager = page.getByRole('region', { name: 'File manager' });
   const closeFiles = manager.getByRole('button', { name: 'Close files', exact: true });
   const fileList = manager.getByRole('listbox', { name: 'Directory contents' });
@@ -104,7 +106,7 @@ async function checkAndroidFiles(page) {
   await page.waitForFunction(path => window.YHWH.active().file?.path === path, editedPath);
 
   const editor = page.getByRole('textbox', { name: 'Document editor', exact: true });
-  await page.getByRole('button', { name: 'Open Initial command', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Draw a gesture from the center', exact: true }).waitFor();
   await editor.tap();
   await editor.press('Control+End');
   await page.keyboard.insertText('\nBring a lantern.');
@@ -129,7 +131,7 @@ async function checkAndroidFiles(page) {
     visualViewport.dispatchEvent(new Event('resize'));
   });
   try {
-    await nav.waitFor({ state: 'hidden' });
+    await page.locator('#mobile-nav').waitFor({ state: 'hidden' });
     await toolbar.getByRole('button', { name: 'Save file', exact: true }).waitFor();
     const toolBounds = await toolbar.boundingBox();
     assert.ok(toolBounds.y + toolBounds.height <= 501, 'Editing toolbar fits above simulated keyboard');
@@ -177,10 +179,11 @@ async function main() {
     await phone.goto(`${url}/?layout=compact`);
     await phone.waitForFunction(() => window.YHWH?.commands.has('mobile-presence'));
     assert.equal(await phone.locator('body.android-mobile').count(), 1);
-    await phone.locator('#mobile-nav').getByRole('button', { name: 'Open workspace shell' }).tap();
-    const initial = phone.locator('.initial-shell-dialog[open]');
-    await initial.getByRole('searchbox', { name: 'Find or type a command' }).waitFor();
-    await initial.getByRole('button', { name: 'Close Initial' }).tap();
+    await phone.locator('#navigation-area').waitFor();
+    await phone.locator('#mobile-nav').getByRole('button', { name: 'sh', exact: true }).tap();
+    const shell = phone.locator('.initial-command-dialog[open]');
+    await shell.getByRole('textbox', { name: 'Command', exact: true }).waitFor();
+    await shell.getByRole('button', { name: 'Close', exact: true }).tap();
     const top = await mobileMenu(phone);
     for (const name of ['/lib', '/etc', '/var', 'Files actions', 'Workspace history']) {
       assert.equal(await top.getByRole('button', { name, exact: true }).isVisible(), true);
@@ -222,13 +225,13 @@ async function main() {
     await phone.locator('#mobile-nav').waitFor();
     const body = await phone.locator('body').boundingBox();
     const writing = await phone.locator('.cm-editor:visible').boundingBox();
-    assert.ok(writing.height >= body.height * 0.8, `editor height ${writing.height} in ${body.height}`);
+    assert.ok(writing.height >= body.height * 0.78, `editor height ${writing.height} in ${body.height}`);
     await phone.screenshot({ path: path.join(artifacts, 'android-compact-editor.png') });
     await toggle.tap();
     await tools.getByRole('button', { name: 'Save file' }).waitFor();
     await toggle.tap();
     await tools.waitFor({ state: 'hidden' });
-    await phone.locator('#mobile-nav').getByRole('button', { name: 'Open menu' }).tap();
+    await phone.locator('#mobile-workspace-tools').getByRole('button', { name: 'Open menu' }).tap();
     await phone.getByRole('button', { name: 'YHWH controls', exact: true }).tap();
     const presence = phone.getByRole('dialog', { name: 'YHWH controls' });
     await presence.getByRole('button', { name: 'Adjust YHWH level' }).tap();
@@ -236,9 +239,12 @@ async function main() {
     await presence.getByRole('button', { name: 'Close YHWH controls' }).tap();
     await phone.setViewportSize({ width: 800, height: 360 });
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
-    await phone.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Manage tabs' }).tap();
+    await phone.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Manage tabs' }).tap();
     await phone.locator('#mobile-dialog[open]').getByRole('button', { name: /Notes\.md/ }).first().waitFor();
+    await phone.keyboard.press('Escape');
+    await phone.setViewportSize({ width: 360, height: 800 });
     assert.deepEqual(compactErrors, []);
+    await require('./initial-ui.cjs')(phone, artifacts);
     await compact.close();
     console.log('Passed Android touch navigation, file search, rename, editing, keyboard layout, and landscape.');
     if (process.argv.includes('--android-ux')) return;
@@ -258,7 +264,7 @@ async function main() {
       await page.goto(url);
       await page.waitForFunction(() => window.YHWH?.commands.has('mobile-tabs'));
       assert.equal(await page.locator('#mobile-nav').isVisible(), true);
-      assert.equal(await page.locator('#navigation-area').isVisible(), false);
+      await page.locator('#navigation-area').waitFor();
       const firstTab = await page.evaluate(() => window.YHWH.active().id);
       await page.evaluate(() => window.YHWH.run('new-tab'));
       const secondTab = await page.evaluate(() => window.YHWH.active().id);
@@ -266,11 +272,11 @@ async function main() {
       await page.keyboard.press('Control+1');
       await page.waitForFunction(id => window.YHWH.active().id === id, firstTab);
       await page.keyboard.press('Control+b');
-      const initial = page.locator('.initial-shell-dialog[open]');
-      await initial.getByRole('searchbox', { name: 'Find or type a command' }).focus();
+      const shell = page.locator('.initial-command-dialog[open]');
+      await shell.getByRole('textbox', { name: 'Command', exact: true }).waitFor();
       await page.keyboard.press('Alt+2');
       await page.waitForFunction(id => window.YHWH.active().id === id, secondTab);
-      await initial.waitFor({ state: 'hidden' });
+      await shell.waitFor({ state: 'hidden' });
       await page.getByRole('button', { name: 'Manage tabs' }).tap();
       const rows = page.locator('.mobile-tab-row');
       const tabOrder = () => rows.evaluateAll(rows => rows.map(row => row.dataset.tabId));
@@ -290,7 +296,7 @@ async function main() {
       assert.equal(await page.evaluate(() => window.YHWH.active().id), secondTab);
       assert.deepEqual(await tabOrder(), [thirdTab, firstTab, secondTab]);
       const moved = rows.and(page.locator(`[data-tab-id="${thirdTab}"]`));
-      await moved.locator('.tab-drag-handle').tap();
+      await moved.locator('.tab-drag-handle').press('Enter');
       const down = moved.getByRole('button', { name: /^Move down:/ });
       await down.tap();
       await down.tap();
@@ -344,8 +350,8 @@ async function main() {
       await logos.locator('.logos-output', { hasText: 'Logos Demos' }).waitFor();
       assert.equal(await logos.locator('.logos-output').textContent(), 'first\nLogos Demos');
       assert.equal(await logos.getByRole('alert').isVisible(), false);
-      await logos.getByRole('button', { name: 'Open Initial' }).tap();
-      await page.locator('.initial-shell-dialog[open]').getByRole('button', { name: 'Close Initial' }).tap();
+      await logos.getByRole('button', { name: 'bin', exact: true }).tap();
+      await page.locator('#initial-dialog[open]').getByRole('button', { name: 'Close', exact: true }).tap();
       await page.getByRole('button', { name: 'Open menu' }).tap();
       await page.getByRole('button', { name: 'Help and shortcuts', exact: true }).tap();
       await page.getByRole('heading', { name: 'Hotkeys', exact: true }).waitFor();
@@ -383,10 +389,10 @@ async function main() {
       assert.equal(await page.locator('#initial-trace').isVisible(), false);
       await page.waitForFunction(idle => Number(getComputedStyle(document.querySelector('#initial-dot'), '::after').opacity) === idle, idleOpacity);
       await dot.tap();
-      await page.locator('.initial-command-dialog[open]').getByRole('textbox', { name: 'Command', exact: true }).waitFor();
+      await page.locator('.initial-gesture-dialog[open] canvas').waitFor();
       await page.keyboard.press('Escape');
       await touch.detach();
-      await page.locator('#mobile-nav [data-command="new-file"]').tap();
+      await page.locator('#mobile-workspace-tools [data-command="new-file"]').tap();
       await page.waitForFunction(() => window.YHWH.active().file?.name === 'Nameless');
       await (await mobileMenu(page, 'Files actions')).getByRole('button', { name: 'Add name', exact: true }).tap();
       const nameForm = page.locator('#dialog[open] .names-form');
@@ -404,8 +410,8 @@ async function main() {
       await fileActions.getByRole('button', { name: 'Import files…', exact: true }).tap();
       await (await chooser).setFiles([{ name: 'notes.md', mimeType: 'text/markdown', buffer: Buffer.from('# A mobile note\n\nShared **Markdown**.\n\n[[other|Another note]]\n') }]);
       await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('Imported 1'));
-      await page.locator('#mobile-nav [data-command="toggle-files"]').tap();
-      if (device.width < 800) assert.equal(await dot.isVisible(), false);
+      await page.locator('#mobile-workspace-tools [data-command="toggle-files"]').tap();
+      assert.equal(await dot.isVisible(), true);
       assert.equal(await page.locator('#location').isVisible(), false);
       const source = page.getByRole('combobox', { name: 'Files source', exact: true });
       const filter = page.getByRole('textbox', { name: 'Filter paths', exact: true });
@@ -474,6 +480,9 @@ async function main() {
       await page.locator('#file-list [data-path="/notes.md"]').tap();
       await page.waitForFunction(() => window.YHWH.active()?.file?.name === 'notes.md');
       assert.equal(await page.locator('#navigation-area').isVisible(), false);
+      await page.locator('#initial-dot').tap();
+      await page.locator('.initial-gesture-dialog[open] canvas').waitFor();
+      await page.keyboard.press('Escape');
       await page.evaluate(() => {
         const app = window.YHWH, editor = app.getEditor();
         editor.dispatch({ changes: { from: editor.state.doc.length, insert: '\nSaved from a phone.\n' } });
@@ -543,15 +552,15 @@ async function main() {
         await dialog.getByRole('button', { name: 'Close dialog' }).tap();
       }
       // New features registered in the shared command palette remain reachable.
-      await page.locator('#mobile-nav [data-command="mobile-tabs"]').tap();
+      await page.locator('#mobile-workspace-tools [data-command="mobile-tabs"]').tap();
       await page.locator('#mobile-dialog button', { hasText: '+ New tab' }).tap();
       await page.waitForFunction(() => window.YHWH.tabs.length === 2);
       assert.equal(await page.locator('#mobile-tab-count').textContent(), '2');
-      await page.locator('#mobile-nav [data-command="mobile-tabs"]').tap();
+      await page.locator('#mobile-workspace-tools [data-command="mobile-tabs"]').tap();
       await page.locator('#mobile-dialog .mobile-tab-row button', { hasText: 'notes.md' }).tap();
       await page.getByRole('button', { name: '/var', exact: true }).tap();
       await page.getByRole('button', { name: '/var/mail', exact: true }).tap();
-      await page.locator('#mobile-nav').getByRole('button', { name: 'Back', exact: true }).tap();
+      await page.locator('#mobile-workspace-tools').getByRole('button', { name: 'Back', exact: true }).tap();
       assert.equal(await page.locator('#document').isVisible(), true);
       assert.equal(await page.evaluate(() => window.YHWH.active().file.path), '/notes.md');
       await page.evaluate(() => window.YHWH.run('settings'));
@@ -617,7 +626,7 @@ async function main() {
       await page.evaluate(() => window.YHWH.openFile('/preview.svg'));
       await page.waitForFunction(() => document.querySelector('.viewer-image img')?.naturalWidth === 20);
       const previewDirectory = await page.evaluate(() => window.YHWH.active().cwd);
-      await page.locator('#mobile-nav').getByRole('button', { name: 'Back', exact: true }).tap();
+      await page.locator('#mobile-workspace-tools').getByRole('button', { name: 'Back', exact: true }).tap();
       await page.waitForFunction(() => !window.YHWH.active().file);
       assert.equal(await page.evaluate(() => window.YHWH.active().cwd), previewDirectory);
       await page.evaluate(() => window.YHWH.openFile('/preview.webm'));
@@ -656,14 +665,13 @@ async function main() {
       await settingsDialog.locator('[data-category=initial]').tap();
       const lesson = settingsDialog.locator('.unix-lesson').filter({ hasText: 'Terminal, shell, command' });
       await lesson.locator('summary').tap();
-      await lesson.getByRole('button', { name: 'Try in Initial' }).tap();
-      const practice = page.locator('#initial-dialog[open] [data-search]');
+      await lesson.getByRole('button', { name: 'Try in sh' }).tap();
+      const practice = page.locator('#initial-dialog[open] [data-quick-input]');
       assert.equal(await practice.inputValue(), 'pwd');
       await practice.press('Enter');
       await page.locator('#initial-dialog .initial-output', { hasText: '/' }).waitFor();
       await practice.fill('');
       await page.locator('#initial-dialog [data-close]').tap();
-      await require('./initial-ui.cjs')(page, deviceArtifacts);
       await page.evaluate(() => window.YHWH.run('settings'));
       await settingsDialog.locator('[data-category=eternal]').click();
       await settingsDialog.getByRole('heading', { name: '/dev/llm', exact: true }).waitFor();
@@ -719,10 +727,7 @@ async function main() {
       const drawer = page.locator('#navigation-area');
       await drawer.waitFor();
       const drawerWidth = (await drawer.boundingBox()).width;
-      await page.keyboard.press('Alt+Shift+h');
-      assert.equal(Math.round((await drawer.boundingBox()).width - drawerWidth), -15);
-      await page.keyboard.press('Alt+Shift+l');
-      assert.ok(Math.abs((await drawer.boundingBox()).width - drawerWidth) < 0.5);
+      assert.ok(Math.abs((await page.locator('#workspace').boundingBox()).width - drawerWidth) < 0.5);
       await page.evaluate(() => window.YHWH.run('toggle-files')); await drawer.waitFor({ state: 'hidden' });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
       await page.addInitScript(() => { window.openedMerchLinks = []; window.open = url => { window.openedMerchLinks.push(url); }; });

@@ -345,26 +345,30 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
     const path = await storage.openFolder();
     if (path) await showFiles(path);
   });
-  const nav = document.createElement('nav'); nav.id = 'mobile-nav'; nav.setAttribute('aria-label', 'Mobile navigation');
-  nav.innerHTML = `
+  const header = document.createElement('nav'); header.id = 'mobile-workspace-tools'; header.setAttribute('aria-label', 'Workspace');
+  header.innerHTML = `
     <button data-command="toggle-files" aria-label="Files" aria-controls="navigation-area">
-      <span class="mobile-nav-icon" aria-hidden="true">${fileIcons.folder}</span><small>${androidLayout ? 'ls' : 'Files'}</small>
+      <span class="mobile-nav-icon" aria-hidden="true">${fileIcons.folder}</span>
     </button>
     <button data-command="${androidLayout ? 'mobile-find' : 'mobile-back'}" aria-label="${androidLayout ? 'Find file' : 'Back'}">
-      <span class="mobile-nav-icon" aria-hidden="true">${androidLayout ? icon(Search) : fileIcons.parent}</span><small>${androidLayout ? 'Find' : 'Back'}</small>
+      <span class="mobile-nav-icon" aria-hidden="true">${androidLayout ? icon(Search) : fileIcons.parent}</span>
     </button>
-    <button data-command="${androidLayout ? 'mobile-create' : 'new-file'}" aria-label="${androidLayout ? 'Create' : 'New file'}">
-      <span class="mobile-nav-icon" aria-hidden="true">${androidLayout ? icon(Plus) : fileIcons.newFile}</span><small>${androidLayout ? 'New' : 'New file'}</small>
-    </button>
-    <button data-command="workspace-shell" aria-label="Open workspace shell">
-      <span class="mobile-nav-icon shell-icon" aria-hidden="true">${androidLayout ? '>_' : '~ $'}</span><small>${androidLayout ? 'sh' : 'Shell'}</small>
-    </button>
+    ${androidLayout ? '' : `<button data-command="new-file" aria-label="New file"><span class="mobile-nav-icon" aria-hidden="true">${fileIcons.newFile}</span></button>`}
     <button data-command="mobile-tabs" aria-label="Manage tabs">
-      <span class="mobile-nav-icon" id="mobile-tab-count" aria-hidden="true">1</span><small>Tabs</small>
+      <span class="mobile-nav-icon" id="mobile-tab-count" aria-hidden="true">1</span>
     </button>
     <button data-command="mobile-actions" aria-label="Open menu">
-      <span class="mobile-nav-icon" aria-hidden="true">${androidLayout ? '<span class="ld-mark"></span>' : fileIcons.more}</span><small>${androidLayout ? 'YHWH' : 'Menu'}</small>
+      <span class="mobile-nav-icon" aria-hidden="true">${androidLayout ? '<span class="ld-mark"></span>' : fileIcons.more}</span>
     </button>`;
+  document.querySelector('#workspace').before(header);
+  const files = header.querySelector('[data-command="toggle-files"]');
+  const count = header.querySelector('#mobile-tab-count');
+  const nav = document.createElement('nav'); nav.id = 'mobile-nav'; nav.setAttribute('aria-label', 'Shell');
+  nav.innerHTML = `
+    <button type="button" data-command="initial-actions" aria-label="bin">bin</button>
+    <button type="button" data-command="initial-command" aria-label="sh">sh</button>
+    <button type="button" data-command="initial-draw" aria-label="Draw a gesture">𐤔</button>
+    <button type="button" data-command="initial-new" aria-label="New action">+</button>`;
   const toolbar = document.createElement('nav'); toolbar.id = 'mobile-editor-toolbar'; toolbar.setAttribute('aria-label', 'Editing tools');
   toolbar.innerHTML = '<div class="mobile-editor-tools"><button data-command="mobile-undo" aria-label="Undo">↶</button><button data-command="mobile-redo" aria-label="Redo">↷</button><button data-command="mobile-bold" aria-label="Bold"><b>B</b></button><button data-command="mobile-link" aria-label="Insert link">[[ ]]</button><button data-command="follow-editor-link" aria-label="Open link at cursor">↗</button><button data-command="choose-view-mode" aria-label="Choose document view">◫</button><button data-command="save" aria-label="Save file">Save</button><button data-command="mobile-hide-keyboard" aria-label="Hide keyboard">⌄</button></div>';
   const languageControls = document.querySelector('#language-controls');
@@ -383,7 +387,6 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
   // Retain the editor selection when tapping the toolbar.
   toolbar.onpointerdown = event => { if (!languageControls.contains(event.target)) event.preventDefault(); };
   body.append(toolbar, nav);
-  const backdrop = document.createElement('button'); backdrop.id = 'mobile-drawer-backdrop'; backdrop.setAttribute('aria-label', 'Close file drawer'); backdrop.onclick = closeDrawer; body.append(backdrop);
   const syncFiles = androidLayout ? installAndroidFiles(app, storageButton) : null;
   const syncWiki = androidLayout ? installWikiSuggestions(app, toolbar) : null;
   if (androidLayout) {
@@ -423,12 +426,13 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
     documentToolbar.querySelector('#view-mode').before(editTools);
   }
   const sync = () => {
-    document.querySelector('#mobile-tab-count').textContent = app.tabs.length;
+    count.textContent = app.tabs.length;
     const visible = !document.querySelector('#navigation-area').hidden;
-    backdrop.hidden = !visible; nav.querySelector('[data-command="toggle-files"]').setAttribute('aria-expanded', String(visible));
+    files.setAttribute('aria-expanded', String(visible));
     const tab = app.active();
+    body.classList.toggle('mobile-dot-hidden', !visible && tab?.focusView !== 'document');
     const reading = tab?.file?.mode === 'reading';
-    toolbar.hidden = !tab?.editor || tab.focusView !== 'document' || compact && reading;
+    toolbar.hidden = visible || !tab?.editor || tab.focusView !== 'document' || compact && reading;
     if (editTools) {
       editTools.hidden = toolbar.hidden || reading;
       editTools.setAttribute('aria-expanded', String(body.classList.contains('mobile-tools-open') || body.classList.contains('keyboard-open')));
@@ -443,6 +447,14 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
   };
   new MutationObserver(sync).observe(document.querySelector('#navigation-area'), { attributes: true, attributeFilter: ['hidden'] });
   for (const event of ['focus', 'tab', 'close', 'navigate', 'change', 'save', 'view']) app.on(event, sync);
+  app.on('view', tab => { if (tab === app.active() && tab.focusView !== 'document') closeDrawer(); });
+  const focusFiles = tab => {
+    if (tab?.showFiles && !tab.file && !document.querySelector('dialog[open]')) {
+      document.querySelector('#file-list').focus({ preventScroll: true });
+    }
+  };
+  app.on('focus', focusFiles);
+  focusFiles(app.active());
   app.on('open', file => {
     if (androidLayout) {
       rememberQuickFile(file);
@@ -630,7 +642,6 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
       ['Paste files here', 'files-paste'],
       ['Refresh folder', 'refresh'],
       [tab.config.values.show_hidden === 'true' ? 'Hide hidden files' : 'Show hidden files', 'toggle-hidden'],
-      [tab.filesExpanded ? 'Restore file drawer' : 'Expand file manager', 'expand-files'],
     ] : [];
     menu('Files actions', [
       ...locations, ['Places', 'places'], ['Add name', 'add-name'], ...leave,
@@ -686,11 +697,11 @@ export function installMobile(app, storage, { compact = false, androidLayout = f
       : ios ? 'Find your notes in Files → On My iPhone/iPad → YHWH. In YHWH, tap <strong>Open folder…</strong> to edit a folder in place through Files.'
         : '<code>/</code> opens the browser’s local workspace.';
     const dialog = sheet('Files and backups');
-    dialog.querySelector('.mobile-sheet-content').innerHTML = `<p>${location} Use Import files to copy files into the current folder, or Export or share file to send a saved file elsewhere.</p><p>Save edits before leaving. YHWH keeps a recovery draft if the operating system stops the app. Trash moves files to the hidden <code>.Trash</code> folder at the top of their storage location. Enable hidden files to recover them.</p><p>Keep exported backups of app files. Uninstalling removes app-owned files and settings. Use the Initial for programmable in-app commands, aliases and Words.</p>`;
+    dialog.querySelector('.mobile-sheet-content').innerHTML = `<p>${location} Use Import files to copy files into the current folder, or Export or share file to send a saved file elsewhere.</p><p>Save edits before leaving. YHWH keeps a recovery draft if the operating system stops the app. Trash moves files to the hidden <code>.Trash</code> folder at the top of their storage location. Enable hidden files to recover them.</p><p>Keep exported backups of app files. Uninstalling removes app-owned files and settings.</p>`;
   });
   command('open-guide', 'Open the mobile guide', () => app.run('mobile-guide'));
   for (const id of ['cycle-terminal', 'toggle-terminal', 'expand-terminal', 'toggle-maximized-terminal', 'focus-terminal', 'toggle-navigation']) {
-    command(id, 'Open the Initial', () => app.run('initial'));
+    command(id, 'Open sh', () => app.run('initial-command'));
   }
   for (const id of ['edit-fan-mail', 'edit-sinai', 'edit-horeb', 'edit-help-copy']) {
     command(id, 'Edit application source copy (desktop)', () => app.notice('Edit the application source in the desktop checkout, then rebuild the apps.'));
