@@ -531,7 +531,7 @@ async function main() {
       await shellDialog.getByRole('heading', { name: 'Hotkeys', exact: true }).waitFor();
       await shellDialog.getByRole('button', { name: 'Close dialog' }).tap();
       assert.equal(await composer.inputValue(), '?');
-      await help.getByRole('button', { name: /Commands/ }).tap();
+      await help.getByRole('button', { name: /Slash commands/ }).tap();
       await shellDialog.getByRole('button', { name: /\/place/ }).tap();
       await shellDialog.getByRole('heading', { name: 'Add place' }).waitFor();
       await shellDialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
