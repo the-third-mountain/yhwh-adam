@@ -3,8 +3,8 @@ const path=require('node:path');
 module.exports=async function initialUI(page,artifacts) {
   const dialog=page.locator('#initial-dialog');
   const press=async action=>{await dialog.locator(`[data-initial="${action}"]`).click();};
-  await page.locator('#mobile-nav [data-command=logos]').click();
-  await page.locator('#dialog').getByRole('button', { name: 'Open Initial', exact: true }).click();
+  const openShell = () => page.locator('#mobile-nav').getByRole('button', { name: 'Open workspace shell' }).tap();
+  await openShell();
   await page.waitForSelector('#initial-dialog[open] .initial-shelf');
   assert.deepEqual(await dialog.locator('[data-kind]').allTextContents(), ['Atomics/bin', 'Builtins/usr/bin', 'Letters~/.rc', 'Logos~/bin']);
   await dialog.locator('.initial-tile').filter({ has: page.locator('b', { hasText: /^ls$/ }) }).tap();
@@ -150,7 +150,10 @@ module.exports=async function initialUI(page,artifacts) {
   await page.evaluate(()=>window.YHWH.initial.run('chroot initial-live-test'));
   assert.equal(await page.evaluate(()=>window.YHWH.active().worldRoot),'/initial-live-test');
   await page.evaluate(()=>window.yhwh.call('file:create', '/initial-live-test/not-a-logo.md'));
-  await page.locator('#mobile-nav [data-command=logos]').tap();
+  await page.getByRole('button', { name: 'Open menu' }).tap();
+  const libraryMenu = page.locator('#mobile-dialog[open]');
+  await libraryMenu.getByRole('button', { name: '/lib', exact: true }).tap();
+  await libraryMenu.getByRole('button', { name: 'logos', exact: true }).tap();
   const logos = page.locator('#dialog .logos');
   await logos.getByRole('button', { name: '~/bin Sort of' }).tap();
   await logos.getByRole('button', { name: 'tutorial-grid', exact: true }).waitFor();
@@ -172,8 +175,8 @@ module.exports=async function initialUI(page,artifacts) {
   await page.locator('#mobile-dialog header button').click();
   // Recreate bridge and WebView: aliases, gestures and ordinary ~/bin files survive.
   await page.reload();await page.waitForFunction(()=>window.YHWH?.commands.has('mobile-tabs'));
-  await page.locator('#mobile-nav [data-command=logos]').click();
-  await page.locator('#dialog').getByRole('button', { name: 'Open Initial', exact: true }).click();await page.waitForSelector('#initial-dialog[open] .initial-shelf');
+  await openShell();
+  await page.waitForSelector('#initial-dialog[open] .initial-shelf');
   await dialog.locator('[data-search]').fill('beta');assert.equal(await dialog.locator('.initial-tile b').textContent(),'Β');
   assert.equal(await page.evaluate(async name=>(await window.YHWH.initial.readWord(name)).content,filename),"'ls' | 'view'\n# My file list");
   await dialog.locator('[data-close]').click();

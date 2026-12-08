@@ -7,6 +7,12 @@ const { output } = require('../../lib/paths.cjs');
 const ui = output('mobile/ui'), artifacts = output('mobile/screenshots');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
 const url = 'http://localhost';
+async function mobileMenu(page, group) {
+  await page.locator('#mobile-nav').getByRole('button', { name: 'Open menu', exact: true }).tap();
+  const menu = page.locator('#mobile-dialog[open]');
+  if (group) await menu.getByRole('button', { name: group, exact: true }).tap();
+  return menu;
+}
 async function serveAsset(route) {
   try {
     const pathname = decodeURIComponent(new URL(route.request().url()).pathname);
@@ -39,6 +45,29 @@ async function main() {
     const phone = await compact.newPage();
     await phone.goto(`${url}/?layout=compact`);
     await phone.waitForFunction(() => window.YHWH?.commands.has('mobile-presence'));
+    await phone.locator('#mobile-nav').getByRole('button', { name: 'Open workspace shell' }).tap();
+    const initial = phone.locator('.initial-shell-dialog[open]');
+    await initial.getByRole('searchbox', { name: 'Find or type a command' }).waitFor();
+    await initial.getByRole('button', { name: 'Close Initial' }).tap();
+    const top = await mobileMenu(phone);
+    for (const name of ['/lib', '/etc', '/var', 'Files actions', 'Workspace history']) {
+      assert.equal(await top.getByRole('button', { name, exact: true }).isVisible(), true);
+    }
+    await top.getByRole('button', { name: '/etc', exact: true }).tap();
+    await phone.locator('#dialog[open]').getByRole('heading', { name: '/etc', exact: true }).waitFor();
+    await phone.locator('#dialog[open]').getByRole('button', { name: 'Close dialog' }).tap();
+    await phone.evaluate(async () => {
+      await window.yhwh.call('file:create', '/History fixture', true);
+      await window.YHWH.navigate('/History fixture');
+    });
+    let history = await mobileMenu(phone, 'Workspace history');
+    assert.equal(await history.getByRole('button', { name: 'Redo workspace change' }).isDisabled(), true);
+    await history.getByRole('button', { name: 'Undo workspace change' }).tap();
+    await phone.waitForFunction(() => window.YHWH.active().cwd === '/');
+    history = await mobileMenu(phone, 'Workspace history');
+    await history.getByRole('button', { name: 'Redo workspace change' }).tap();
+    await phone.waitForFunction(() => window.YHWH.active().cwd === '/History fixture');
+    await phone.evaluate(() => window.YHWH.navigate('/'));
     await phone.evaluate(async () => {
       await window.yhwh.call('file:save', '/Notes.md', '# Notes\n\nRoom for the page.\n', null);
       await window.YHWH.openFile('/Notes.md');
@@ -156,7 +185,7 @@ async function main() {
       await playlistButton.tap();
       assert.equal(context.pages().length, 1);
       assert.equal(await page.evaluate(() => window.YHWH.tabs.length), 1);
-      await page.locator('#mobile-nav').getByRole('button', { name: 'logos', exact: true }).tap();
+      await (await mobileMenu(page, '/lib')).getByRole('button', { name: 'logos', exact: true }).tap();
       const logos = page.locator('#dialog .logos');
       await logos.getByRole('searchbox', { name: 'Filter commands' }).fill('L');
       await logos.getByRole('button', { name: 'L', exact: true }).tap();
@@ -189,8 +218,7 @@ async function main() {
       await definition.getByRole('button', { name: 'Back', exact: true }).tap();
       assert.equal(await yhwhWord.evaluate(word => word === document.activeElement), true);
       await page.getByRole('button', { name: 'Close dialog' }).tap();
-      await page.getByRole('button', { name: 'Open menu' }).tap();
-      await page.getByRole('button', { name: 'Shell directories (~ . @ /)', exact: true }).tap();
+      await (await mobileMenu(page, '/lib')).getByRole('button', { name: 'Shell directories (~ . @ /)', exact: true }).tap();
       assert.match(await page.locator('#dialog').innerText(), /Working bookmark for this tab[\s\S]*Root of this view/);
       await page.getByRole('button', { name: 'Close dialog' }).tap();
       await page.screenshot({ path: path.join(artifacts, `${device.name}-welcome.png`) });
@@ -215,8 +243,7 @@ async function main() {
       await touch.detach();
       await page.locator('#mobile-nav [data-command="new-file"]').tap();
       await page.waitForFunction(() => window.YHWH.active().file?.name === 'Nameless');
-      await page.locator('#mobile-nav [data-command="mobile-actions"]').tap();
-      await page.locator('#mobile-dialog').getByRole('button', { name: 'Add name', exact: true }).tap();
+      await (await mobileMenu(page, 'Files actions')).getByRole('button', { name: 'Add name', exact: true }).tap();
       const nameForm = page.locator('#dialog[open] .names-form');
       await nameForm.locator('[name="kind"]').selectOption('place');
       await nameForm.locator('[name="type"]').selectOption('civ');
@@ -227,9 +254,9 @@ async function main() {
         (await window.yhwh.call('list', window.YHWH.active().id)).entries.map(entry => entry.name)), ['bin', 'etc', 'lib']);
       await page.evaluate(() => window.YHWH.navigate('/'));
       // Drive the real system file input, then open with a touch tap.
-      await page.locator('#mobile-nav [data-command="mobile-actions"]').tap();
+      const fileActions = await mobileMenu(page, 'Files actions');
       const chooser = page.waitForEvent('filechooser');
-      await page.locator('#mobile-dialog button', { hasText: 'Import files' }).tap();
+      await fileActions.getByRole('button', { name: 'Import files…', exact: true }).tap();
       await (await chooser).setFiles([{ name: 'notes.md', mimeType: 'text/markdown', buffer: Buffer.from('# A mobile note\n\nShared **Markdown**.\n\n[[other|Another note]]\n') }]);
       await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('Imported 1'));
       await page.locator('#mobile-nav [data-command="toggle-files"]').tap();
@@ -329,8 +356,7 @@ async function main() {
       await page.waitForFunction(() => window.YHWH.active().file.language === 'markdown');
       if (device.name === 'android-phone') {
         const dialog = page.locator('#dialog[open]');
-        await page.getByRole('button', { name: 'Open menu' }).tap();
-        await page.getByRole('button', { name: 'Commands', exact: true }).tap();
+        await (await mobileMenu(page, '/lib')).getByRole('button', { name: 'Commands', exact: true }).tap();
         await dialog.locator('#palette-search').fill('Fan mail');
         await dialog.getByRole('button', { name: 'Fan mail', exact: true }).tap();
         assert.match(await dialog.locator('blockquote').first().innerText(), /Richard Dawkins/);
@@ -445,6 +471,10 @@ async function main() {
       await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('Imported 3'));
       await page.evaluate(() => window.YHWH.openFile('/preview.svg'));
       await page.waitForFunction(() => document.querySelector('.viewer-image img')?.naturalWidth === 20);
+      const previewDirectory = await page.evaluate(() => window.YHWH.active().cwd);
+      await page.locator('#mobile-nav').getByRole('button', { name: 'Back', exact: true }).tap();
+      await page.waitForFunction(() => !window.YHWH.active().file);
+      assert.equal(await page.evaluate(() => window.YHWH.active().cwd), previewDirectory);
       await page.evaluate(() => window.YHWH.openFile('/preview.webm'));
       await page.waitForFunction(() => document.querySelector('.viewer-video video')?.readyState >= 1);
       const player = page.locator('.viewer-video:visible');

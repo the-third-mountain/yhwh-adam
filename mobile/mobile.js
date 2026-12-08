@@ -125,8 +125,8 @@ export function installMobile(app, storage, { compact = false } = {}) {
     <button data-command="new-file" aria-label="New file">
       <span class="mobile-nav-icon" aria-hidden="true">${fileIcons.newFile}</span><small>New file</small>
     </button>
-    <button data-command="logos">
-      <span class="mobile-nav-icon shell-icon" aria-hidden="true">~ $</span><small>logos</small>
+    <button data-command="workspace-shell" aria-label="Open workspace shell">
+      <span class="mobile-nav-icon shell-icon" aria-hidden="true">~ $</span><small>Shell</small>
     </button>
     <button data-command="mobile-tabs" aria-label="Manage tabs">
       <span class="mobile-nav-icon" id="mobile-tab-count" aria-hidden="true">1</span><small>Tabs</small>
@@ -210,9 +210,14 @@ export function installMobile(app, storage, { compact = false } = {}) {
   }, { passive: true });
   command('mobile-back', 'Back', () => {
     const dialog = document.querySelector('dialog[open]'); if (dialog) { dialog.close(); return; }
-    if (app.active().showFiles) { closeDrawer(); return; }
-    if (app.active().pluginView?.id === app.active().focusView) return app.run('focus-document');
-    if (document.activeElement?.isContentEditable) { document.activeElement.blur(); return; }
+    const tab = app.active();
+    if (tab.showFiles) { closeDrawer(); return; }
+    if (document.activeElement?.isContentEditable || body.classList.contains('keyboard-open')) {
+      document.activeElement?.blur();
+      return;
+    }
+    if (app.workspaceClearMode(tab) === 'preview') return app.clearWorkspaceView(tab);
+    if (tab.pluginView?.id === tab.focusView) return app.run('focus-document');
     return app.run('back');
   });
   command('mobile-tabs', 'Manage tabs', () => {
@@ -294,26 +299,54 @@ export function installMobile(app, storage, { compact = false } = {}) {
   houseReminder.addEventListener('click', () => houseReminder.closest('dialog')?.close());
   function menu(title, entries) {
     const dialog = sheet(title), content = dialog.querySelector('.mobile-sheet-content');
-    for (const [label, id] of entries) {
+    for (const [label, id, disabled] of entries) {
       if (id === 'eternal' && !app.commands.has(id)) continue;
       const button = document.createElement('button');
       button.textContent = label;
       button.dataset.mailCommand = id;
+      button.disabled = Boolean(disabled);
       button.onclick = () => { dialog.close(); app.run(id); };
       content.append(button);
     }
     return content;
   }
-  command('mobile-actions', 'Mobile menu', () => {
+  command('mobile-library', 'Mobile /lib', () => menu('/lib', [
+    ['Commands', 'palette'], ['logos', 'logos'], ['Eternal', 'eternal'], ['Hotkeys', 'hotkeys'],
+    ['Shell directories (~ . @ /)', 'shell-directory-help'], ['In the margins', 'margins'],
+  ]));
+  command('mobile-files-actions', 'Files actions', () => {
     const locations = android ? [[sharedLabel(), 'mobile-shared-storage'], ['App files', 'mobile-app-files']]
       : ios ? [['Open folder…', 'mobile-open-folder']] : [];
     const leave = app.active().worldRoot ? [['Leave folder root', 'leave-world']] : [];
+    menu('Files actions', [
+      ...locations, ['Places', 'places'], ['Add name', 'add-name'], ...leave,
+      ['grep · Search files', 'grep'], ['sed · Rename files', 'sed'],
+      ['Import files…', 'mobile-import'], ['Export or share file…', 'mobile-share'],
+      ['Files and backups', 'mobile-guide'],
+    ]);
+  });
+  command('mobile-workspace-history', 'Workspace history', () => {
+    const actions = [...document.querySelectorAll('#interface-history button')];
+    menu('Workspace history', actions.map(button => [
+      button.getAttribute('aria-label'), button.dataset.command, button.disabled,
+    ]));
+  });
+  command('mobile-clear-preview', 'Clear preview', () => {
+    const tab = app.active();
+    if (app.workspaceClearMode(tab) === 'preview') return app.clearWorkspaceView(tab);
+  });
+  command('mobile-actions', 'Mobile menu', () => {
     const presence = compact ? [['YHWH controls', 'mobile-presence']] : [];
-    menu('YHWH', [...locations, ...presence, ['grep · Search files', 'grep'], ['sed · Rename files', 'sed'], ['Places', 'places'], ['Add name', 'add-name'], ['Eternal', 'eternal'], ['Shell directories (~ . @ /)', 'shell-directory-help'], ...leave, ['Commands', 'palette'], ['Settings', 'settings'], ['Help and shortcuts', 'help'], ['Hotkeys', 'hotkeys'], ['In the margins', 'margins'], ['Inbox', 'inbox'], ['Import files…', 'mobile-import'], ['Export or share file…', 'mobile-share'], ['Files and backups', 'mobile-guide']]).append(merchShortcut, houseReminder);
+    const preview = app.workspaceClearMode(app.active()) === 'preview' ? [['Clear preview', 'mobile-clear-preview']] : [];
+    menu('YHWH', [
+      ['/lib', 'mobile-library'], ['/etc', 'settings'], ['/var', 'var-directory'],
+      ['Files actions', 'mobile-files-actions'], ['Workspace history', 'mobile-workspace-history'],
+      ...preview, ...presence, ['Help and shortcuts', 'help'],
+    ]).append(merchShortcut, houseReminder);
   });
   command('mobile-guide', 'Mobile files and backups', () => {
     const location = android
-      ? 'Grant shared storage access to browse and edit the files on your phone. The <code>~</code> shortcut opens shared storage with access granted. Open <strong>App files</strong> from the menu for files saved in YHWH’s own storage.'
+      ? 'Grant shared storage access to browse and edit the files on your phone. The <code>~</code> shortcut opens shared storage with access granted. Open <strong>App files</strong> under <strong>Files actions</strong> for files saved in YHWH’s own storage.'
       : ios ? 'Find your notes in Files → On My iPhone/iPad → YHWH. In YHWH, tap <strong>Open folder…</strong> to edit a folder in place through Files.'
         : '<code>/</code> opens the browser’s local workspace.';
     const dialog = sheet('Files and backups');
