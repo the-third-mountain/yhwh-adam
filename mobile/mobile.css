@@ -57,7 +57,11 @@ body.is-mobile {
   .is-mobile #mode-name { inline-size: clamp(68px, 19vw, 6.5em); }
   .is-mobile .mode-song-player, .is-mobile .mode-song-controls { gap: 2px; }
 }
-.is-mobile .ribbon, .is-mobile .statusbar, .is-mobile .resize-handle, .is-mobile .terminal-panel { display: none !important; }
+.is-mobile :is(.ribbon, .statusbar, .resize-handle, #terminal-panel > .pane-header) { display: none !important; }
+.is-mobile .initial-shell-pane:not([hidden]) { display: flex; flex-direction: column; overflow: auto; }
+.is-mobile .initial-shell-pane .pane-header { padding-inline: 0; }
+.is-mobile .initial-shell-pane .initial-command-line input { flex: 1; min-width: 0; font: 16px var(--mono, monospace); }
+.is-mobile .initial-shell-pane .initial-output { flex: 1; min-height: 0; margin-block: 6px 0; }
 .is-mobile .tab-strip { padding-left: 8px; }
 .is-mobile #mobile-nav, .is-mobile #mobile-editor-toolbar {
   flex-shrink: 0;
@@ -122,6 +126,18 @@ body.is-mobile {
   z-index: 20;
   border: 0;
   box-shadow: none;
+}
+.is-mobile #workspace[data-compact-files]:not([data-expanded='files']) #navigation-area:not([hidden]) {
+  position: relative;
+  inset: auto;
+  width: min(var(--sidebar-width), 58%);
+  min-width: 0;
+  border-inline-end: 1px solid var(--write-line);
+  container-type: inline-size;
+}
+@container (max-width: 290px) {
+  .is-mobile :is(.navigation-buttons, #android-file-tools) { flex-wrap: wrap; }
+  .is-mobile #android-file-tools h2 { flex: 1 0 100%; }
 }
 .is-mobile .file-row { min-height: 44px; border-radius: 8px; }
 .is-mobile .file-manager [data-file-icon] { width: 40px; height: 40px; }
