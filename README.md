@@ -103,9 +103,9 @@ existing app. The original app keeps its workspace. Set
 Run `make apk-publish` or `make publish-apk` with the Cloudflare publishing
 credentials configured. The target builds the regular YHWH package for the
 dogfood download page. Use the same signing key for future in-place updates.
-The target uses the parent Root Enterprise checkout when available and clones
-it into `src/root-enterprise` in a standalone checkout. Set
-`APK_PUBLISHER_SOURCE` to use a different local checkout.
+The target uses sibling `yhwh` and `the-third-mountain` checkouts or clones
+them into `src/` in a standalone checkout. Set `APK_PUBLISHER_SOURCE` to use
+a different `yhwh` checkout.
 
 [Estrogen for iOS and iPadOS](https://github.com/the-third-mountain/yhwh-eve) uses the same
 portable mobile adapter and lockfile.
@@ -137,7 +137,7 @@ portable mobile adapter and lockfile.
 | Trash | Moves into the hidden `.Trash` at the root of the file's storage location. Enable hidden files to recover. |
 | `grep` and `sed` | From the menu, search accessible paths or file contents with bundled PCRE2 and `find` filters. The device scanner skips individual files above 4 MiB, and timestamp filters depend on metadata the storage provider supplies. To bulk rename, use **Select in Files**, mark items, and review the before and after names in **sed** before tapping **Rename**. |
 | Import / export / share | System file picker imports copies; native share sheet exports saved files; browser preview downloads |
-| Focus area and fullscreen | Ctrl+Shift+F hides or restores Files on a hardware keyboard. Ctrl+Shift+B opens sh. Native app content fills the window and respects safe areas. The OS manages the status and navigation controls. |
+| Pane sizes | On a hardware keyboard, Ctrl+Shift+E and Ctrl+F cycle Files through hidden, a small left pane, and maximized. Ctrl+Shift or Alt+Shift with Left/Right steps Files down/up in size. With Down/Up, the same modifiers hide, split, or maximize the built-in sh vertically. Ctrl+Shift+F hides or restores the panes. Ctrl+Shift+B opens the sh overlay. |
 | Screen recording | Android and iOS provide their own system screen recorders. YHWH’s recording command and hardware shortcut show that desktop capture requires a desktop session. |
 | Benammon desktop | The interactive Nemo desktop in the focus pane uses Cinnamon’s X11 desktop integration. New tabs open Files on Android and iOS. |
 | Images, video, PDFs, and attachments | Shared viewers fit, zoom, pan, rotate, and browse images, play and seek video, and scroll, search, and navigate PDFs. The video controls appear with a tap and support the desktop shortcuts on hardware keyboards. When the WebView reserves volume for the device, use the device’s volume controls. Native video and image formats depend on the device’s WebView. External opening uses a system viewer on Android with the share sheet as a fallback. iOS uses the share sheet. Other attachments and PDFs above 64 MiB go directly to the system opener. **Export or share** always uses the share sheet on a device. Browser previews download externally and load images and videos up to 64 MiB. |
