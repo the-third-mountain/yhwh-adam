@@ -132,7 +132,8 @@ export function createMobileBridge({
     let path = normalize(directory, current.cwd);
     if (current.worldRoot && !inside(path, current.worldRoot)) path = current.worldRoot;
     const stat = await storage.stat(path);
-    if (!stat?.directory) throw new Error('Choose a directory.');
+    if (!stat) throw new Error('ENOENT: Directory not found.');
+    if (!stat.directory) throw new Error('ENOTDIR: Choose a directory.');
     const state = await list(id, path);
     const updated = focus(id);
     if (updated.cwd !== path) updated.previousCwd = updated.cwd;

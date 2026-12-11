@@ -463,8 +463,7 @@ body.android-mobile {
   --file-indent: 12px;
   background: var(--write-toolbar);
 }
-.android-mobile #files > .navigation-buttons,
-.android-mobile #files > .directory-footer { display: none; }
+.android-mobile #files > .navigation-buttons { display: none; }
 #android-file-tools {
   display: flex;
   align-items: center;
@@ -580,16 +579,18 @@ body.android-mobile {
 .android-mobile .file-parent-row { margin: 0 10px; }
 .android-mobile .file-parent-row > button:not([data-file-icon]) {
   width: var(--android-hit);
+  min-width: 0;
   min-height: var(--android-hit);
   border-radius: 9px;
   font-size: .91rem;
 }
-.android-mobile .file-parent-row .directory-footer {
-  margin-inline-start: auto;
+.android-mobile #files > .directory-footer {
+  margin: 0 10px;
   padding: 0;
   border: 0;
 }
-.android-mobile .file-parent-row [data-command='anchor-here'] {
+.android-mobile:not(.mobile-shell-open) #files > .directory-footer { display: none; }
+.android-mobile .directory-footer [data-command='anchor-here'] {
   min-height: var(--android-hit);
   padding-inline: 10px;
   white-space: nowrap;
@@ -739,8 +740,7 @@ body.android-mobile {
   .android-mobile.keyboard-open { --mobile-nav-height: 0px; }
   .android-mobile #mobile-nav { padding-block: 2px calc(2px + var(--android-safe-bottom)); }
   .android-mobile #documents .welcome { padding-block-start: 12px; }
-  .android-mobile #files > .file-parent-row { display: none; }
-  .android-mobile.keyboard-open #files:has(#file-filter:focus) > :is(#android-file-tools, .android-file-path, .mobile-storage-action) { display: none; }
+  .android-mobile.keyboard-open #files:has(#file-filter:focus) > :is(#android-file-tools, .android-file-path, .file-parent-row, .directory-footer, .mobile-storage-action) { display: none; }
   .android-mobile #mobile-dialog { inset: auto 0 0; margin-block: 0; }
   .android-mobile.keyboard-open .tab-strip { display: none; }
 }
@@ -804,7 +804,6 @@ body.android-mobile {
 .android-mobile #file-list[data-view='list'] .file-row .file-name {
   font-size: .95rem;
 }
-.android-mobile:not(.mobile-shell-open) #files > .file-parent-row { display: none; }
 .is-mobile .document-toolbar [data-command='mobile-note-details'] {
   display: grid;
   place-items: center;

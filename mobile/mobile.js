@@ -91,6 +91,8 @@ function installAndroidFiles(app, storageButton, storage) {
   const query = files.querySelector('#file-filter');
   const view = files.querySelector('#file-view');
   const up = files.querySelector('[data-command="parent"]');
+  const parentShortcut = up.cloneNode(true);
+  up.replaceWith(parentShortcut);
   const select = files.querySelector('[data-command="files-select-mode"]');
   const bookmark = files.querySelector('.directory-footer');
   const shortcuts = files.querySelector('.file-parent-row');
@@ -123,11 +125,11 @@ function installAndroidFiles(app, storageButton, storage) {
     location.focus();
     location.select();
   };
+  up.setAttribute('aria-label', 'Up one folder');
   up.innerHTML = icon(ArrowUp);
   path.append(up, trail, edit);
-  tools.after(path, pathForm, filter, shortcuts);
-  if (storageButton) shortcuts.after(storageButton);
-  shortcuts.append(bookmark);
+  tools.after(path, pathForm, filter, shortcuts, bookmark);
+  if (storageButton) bookmark.after(storageButton);
   location.autocapitalize = 'off';
   location.autocomplete = 'off';
   location.enterKeyHint = 'go';
@@ -210,7 +212,7 @@ function installAndroidFiles(app, storageButton, storage) {
     const root = tab.worldRoot || tab.systemRoot || HOME;
     const cwd = tab.cwd;
     const key = `${tab.id}\0${root}\0${cwd}`;
-    up.disabled = root === cwd;
+    up.disabled = parentShortcut.disabled = root === cwd;
     if (key === pathKey) return;
     pathKey = key;
     const folders = cwd.slice(root.length).split('/').filter(Boolean);

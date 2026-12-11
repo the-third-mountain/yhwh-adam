@@ -42,6 +42,10 @@ async function checkAndroidFiles(page) {
   const manager = page.getByRole('region', { name: 'File manager' });
   const closeFiles = manager.getByRole('button', { name: 'Close files', exact: true });
   const fileList = manager.getByRole('listbox', { name: 'Directory contents' });
+  const directories = manager.getByRole('group', { name: 'Change directory' });
+  const back = directories.getByRole('button', { name: 'Back', exact: true });
+  const forward = directories.getByRole('button', { name: 'Forward', exact: true });
+  const at = cwd => page.waitForFunction(cwd => window.YHWH.active().cwd === cwd, cwd);
   const entry = name => fileList.getByRole('option').getByText(name, { exact: true });
   await createAndroidEntry(page, 'New folder', 'Field Notes');
   await page.waitForFunction(() => window.YHWH.active().cwd === '/Field Notes');
@@ -57,10 +61,36 @@ async function checkAndroidFiles(page) {
   await manager.waitFor({ state: 'hidden' });
   await nav.getByRole('button', { name: 'Files', exact: true }).tap();
   await manager.getByRole('navigation', { name: 'Folder path', exact: true }).getByRole('button', { name: 'Field Notes', exact: true }).waitFor();
-  await manager.getByRole('button', { name: 'Parent directory', exact: true }).tap();
-  await page.waitForFunction(() => window.YHWH.active().cwd === '/');
+  assert.deepEqual(await directories.locator('button').allTextContents(), ['一', '十', '..', '～', '＠', '/']);
+  await directories.getByRole('button', { name: 'Parent directory', exact: true }).tap();
+  await at('/');
   await entry('Field Notes').tap();
-  await page.waitForFunction(() => window.YHWH.active().cwd === '/Field Notes');
+  await at('/Field Notes');
+  await entry('Archive').tap();
+  await at('/Field Notes/Archive');
+  assert.equal(await forward.isDisabled(), true);
+  await back.tap();
+  await at('/Field Notes');
+  await page.keyboard.press('Alt+ArrowLeft');
+  await at('/');
+  await page.keyboard.press('Alt+ArrowRight');
+  await at('/Field Notes');
+  await forward.tap();
+  await at('/Field Notes/Archive');
+  await page.keyboard.press('Alt+ArrowUp');
+  await at('/Field Notes');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Alt+ArrowDown');
+  await at('/Field Notes/Archive');
+  await page.keyboard.press('Alt+Home');
+  await at('/');
+  await page.keyboard.press('Backspace');
+  await at('/Field Notes/Archive');
+  await page.keyboard.press('Control+l');
+  const location = manager.getByRole('textbox', { name: 'Current directory' });
+  await location.fill('/Field Notes');
+  await location.press('Enter');
+  await at('/Field Notes');
 
   const view = manager.getByRole('combobox', { name: 'Files view', exact: true });
   await view.selectOption('icons');
@@ -95,6 +125,7 @@ async function checkAndroidFiles(page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   const close = await closeFiles.boundingBox();
   assert.ok(close && close.height >= 44 && close.width >= 44, 'Files close is reachable in landscape');
+  assert.equal(await directories.isVisible(), true);
   await page.setViewportSize({ width: 360, height: 800 });
   await closeFiles.tap();
   await manager.waitFor({ state: 'hidden' });
@@ -358,6 +389,8 @@ async function main() {
       await page.waitForFunction(() => window.YHWH?.commands.has('mobile-tabs'));
       assert.equal(await page.locator('#mobile-nav').isVisible(), true);
       await page.locator('#navigation-area').waitFor();
+      assert.deepEqual(await page.getByRole('group', { name: 'Change directory' })
+        .locator('button:not([data-file-icon])').allTextContents(), ['一', '十', '..', '～', '＠', '/']);
       const firstTab = await page.evaluate(() => window.YHWH.active().id);
       await page.evaluate(() => window.YHWH.run('new-tab'));
       const secondTab = await page.evaluate(() => window.YHWH.active().id);
@@ -593,7 +626,7 @@ async function main() {
       assert.equal((await page.locator('#dialog[open] pre').textContent()).trim(), 'Hello world!');
       await page.keyboard.press('Escape');
       const bookmark = page.getByRole('button', { name: 'Go to working bookmark', exact: true });
-      assert.equal(await bookmark.textContent(), '@');
+      assert.equal(await bookmark.textContent(), '＠');
       assert.match(await bookmark.getAttribute('title'), /Empty folder$/);
       assert.ok((await bookmark.boundingBox()).height >= 44);
       await bookmark.tap();
